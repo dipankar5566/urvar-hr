@@ -1,0 +1,17 @@
+{
+  "name": "Urvar HR",
+  "short_name": "Urvar HR",
+  "description": "Attendance, leave and salary tracker for Urvar Natural Private Limited",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#F5F3EE",
+  "theme_color": "#1B3A4B",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

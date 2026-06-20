@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Urvar HR</title>
+<meta name="theme-color" content="#1B3A4B" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Urvar HR" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon.png" />
+<link rel="icon" href="icon.png" type="image/png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg:#F5F3EE; --surface:#FFFFFF; --surface2:#F0EDE6; --border:#E2DDD4;
+  --text:#1A1814; --text2:#6B6560; --text3:#9E9890;
+  --green-dark:#1B3A4B; --green-mid:#2D6A4F; --amber:#B5590A; --red:#A4262C;
+  --font:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --shadow:0 1px 3px rgba(26,24,20,.06),0 4px 12px rgba(26,24,20,.04);
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+a{color:inherit}
+h1,h2,h3{line-height:1.25}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px}
+
+/* layout */
+.app{display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto 1fr;min-height:100vh;
+  grid-template-areas:"top top" "side main"}
+.topbar{grid-area:top;display:flex;align-items:center;gap:14px;padding:12px 22px;background:var(--surface);
+  border-bottom:1px solid var(--border);position:sticky;top:0;z-index:30}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:18px;color:var(--green-dark)}
+.brand .logo{width:27px;height:27px;display:block}
+.today-chip{background:var(--surface2);border:1px solid var(--border);padding:5px 11px;border-radius:999px;
+  font-size:13px;color:var(--text2);font-weight:500;white-space:nowrap}
+.topbar .spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:10px;font-weight:600;font-size:14px;
+  background:var(--green-dark);color:#fff;border:1px solid transparent;transition:.15s}
+.btn:hover{filter:brightness(1.08)}
+.btn.secondary{background:var(--surface);color:var(--text);border-color:var(--border)}
+.btn.ghost{background:transparent;color:var(--text2);border-color:var(--border)}
+.btn.danger{background:var(--red);color:#fff}
+.btn.sm{padding:6px 11px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.sidebar{grid-area:side;background:var(--surface);border-right:1px solid var(--border);padding:14px 12px;
+  position:sticky;top:57px;height:calc(100vh - 57px);overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:10px;color:var(--text2);
+  font-weight:500;width:100%;text-align:left;margin-bottom:2px}
+.nav-item .ico{font-size:18px;width:22px;text-align:center}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--green-dark);color:#fff}
+.main{grid-area:main;padding:24px 28px 60px;max-width:1180px;width:100%}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.page-head h1{font-size:23px;font-weight:700}
+.page-head .sub{color:var(--text2);font-size:14px;margin-top:2px}
+
+/* cards & grid */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:16px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.stat .label{color:var(--text2);font-size:13px;font-weight:500}
+.stat .value{font-size:30px;font-weight:700;margin-top:4px;color:var(--green-dark);word-break:break-word;overflow-wrap:anywhere}
+.stat .value.warn{color:var(--amber)}
+.stat.sm .value{font-size:19px;line-height:1.3}
+.card.clickable{cursor:pointer;transition:.15s}
+.card.clickable:hover{box-shadow:0 2px 6px rgba(26,24,20,.1),0 8px 20px rgba(26,24,20,.08);transform:translateY(-1px)}
+.section-title{font-size:15px;font-weight:700;margin:26px 0 12px;display:flex;align-items:center;justify-content:space-between}
+.muted{color:var(--text2)}
+.tiny{font-size:12.5px}
+
+/* alert banner */
+.alert{display:flex;gap:12px;align-items:flex-start;background:#FBEDE6;border:1px solid #EBC6B4;color:#7a3a12;
+  padding:14px 16px;border-radius:12px;margin-bottom:18px}
+.alert.empty{display:none}
+.alert .ico{font-size:18px}
+.alert ul{margin:6px 0 0 2px;list-style:none}
+.alert li{padding:2px 0;font-size:14px}
+.alert li.clickable{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.alert li.clickable:hover{color:var(--text)}
+
+/* employee row / cards */
+.emp-cards{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--green-mid);color:#fff;display:flex;
+  align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}
+.emp-head{display:flex;align-items:center;gap:11px}
+.emp-name{font-weight:600}
+.emp-role{font-size:12.5px;color:var(--text2)}
+
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dot.present{background:var(--green-mid)}
+.dot.on_leave{background:var(--amber)}
+.dot.absent{background:var(--red)}
+.dot.weekly_off{background:var(--text3)}
+.dot.holiday{background:var(--green-dark)}
+.dot.unmarked{background:var(--border)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;
+  background:var(--surface2);border:1px solid var(--border)}
+
+/* status buttons (attendance) */
+.statusrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sbtn{padding:8px 12px;border-radius:9px;border:1px solid var(--border);background:var(--surface);font-weight:600;
+  font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.sbtn.on{background:var(--green-dark);color:#fff;border-color:var(--green-dark)}
+.sbtn.on.leave{background:var(--amber);border-color:var(--amber)}
+.sbtn.on.absent{background:var(--red);border-color:var(--red)}
+.sbtn.on.holiday{background:var(--green-mid);border-color:var(--green-mid)}
+.att-row{padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);margin-bottom:12px}
+.att-row.off{opacity:.72}
+.att-extra{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:center}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:12px;font-weight:600;color:var(--text2)}
+input[type=text],input[type=number],input[type=date],select,textarea{
+  background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:9px 11px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--green-mid)}
+textarea{resize:vertical;min-height:38px}
+
+/* tables */
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+th{background:var(--surface2);font-weight:600;font-size:12.5px;color:var(--text2);position:sticky;top:0}
+tr:last-child td{border-bottom:none}
+.lt-cell{padding:2px 8px;border-radius:6px;font-weight:600;font-size:12.5px}
+.right{text-align:right}
+.center{text-align:center}
+
+/* filters */
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;align-items:flex-end}
+.filters .field{min-width:140px}
+
+/* date nav */
+.datenav{display:flex;align-items:center;gap:8px}
+.datenav button{width:38px;height:38px;border:1px solid var(--border);border-radius:9px;background:var(--surface);font-size:17px}
+.datenav input{width:auto}
+
+/* report grid */
+.rgrid td,.rgrid th{padding:6px 4px;text-align:center;font-size:11.5px;border:1px solid var(--border)}
+.rgrid td.name,.rgrid th.name{text-align:left;white-space:nowrap;position:sticky;left:0;background:var(--surface);z-index:1;padding-left:10px}
+.rgrid th.name{background:var(--surface2)}
+.rcell{font-weight:700}
+
+/* bar chart */
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar-row{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center}
+.bar-track{background:var(--surface2);border-radius:7px;height:26px;display:flex;overflow:hidden}
+.bar-seg{height:100%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#1a1814}
+
+/* sparkline (daily attendance-rate trend) */
+.trend{display:flex;align-items:flex-end;gap:3px;height:90px;padding-top:6px}
+.trend-bar{flex:1;min-width:4px;border-radius:3px 3px 0 0;background:var(--green-mid);transition:.15s}
+.trend-bar:hover{background:var(--green-dark)}
+
+/* highlight cards */
+.highlights{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.highlight-card .hl-name{font-weight:700;font-size:15px;margin-top:2px}
+.highlight-card .hl-val{color:var(--text2);font-size:13px;margin-top:2px}
+
+/* toast */
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:200;display:flex;flex-direction:column;gap:8px;
+  width:min(420px,92vw)}
+.toast{padding:12px 16px;border-radius:11px;color:#fff;font-weight:600;box-shadow:var(--shadow);animation:pop .2s ease}
+.toast.success{background:var(--green-mid)}
+.toast.error{background:var(--red)}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(20,18,14,.45);display:flex;align-items:center;justify-content:center;
+  z-index:150;padding:16px}
+.modal{background:var(--surface);border-radius:16px;width:min(520px,100%);max-height:90vh;overflow-y:auto;
+  box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
+.modal-head h3{font-size:17px}
+.modal-body{padding:18px 20px;display:flex;flex-direction:column;gap:13px}
+.modal-foot{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end}
+.x{font-size:22px;color:var(--text2);width:32px;height:32px;border-radius:8px}
+.x:hover{background:var(--surface2)}
+
+.empty-state{text-align:center;color:var(--text2);padding:30px 10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pill-list{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);
+  padding:7px 12px;border-radius:10px;font-size:13px;font-weight:500}
+.pill button{color:var(--red);font-weight:700;font-size:15px;line-height:1}
+.offline{display:none;background:#7a3a12;color:#fff;text-align:center;padding:6px;font-size:13px;font-weight:600}
+.offline.show{display:block}
+
+@media (max-width:820px){
+  .app{grid-template-columns:1fr;grid-template-areas:"top" "main"}
+  .sidebar{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;display:flex;justify-content:space-around;
+    padding:6px 4px;border-right:none;border-top:1px solid var(--border);z-index:40}
+  .nav-item{flex-direction:column;gap:2px;padding:7px 6px;font-size:10.5px;border-radius:9px;margin:0;flex:1;text-align:center}
+  .nav-item .ico{font-size:19px;width:auto}
+  .nav-item span.lbl{display:block}
+  .main{padding:16px 14px 90px}
+  .topbar{padding:10px 14px}
+  .brand{font-size:16px}
+  .today-chip{display:none}
+  .row2{grid-template-columns:1fr}
+  .page-head h1{font-size:20px}
+}
+</style>
+</head>
+<body>
+<div class="offline" id="offline">⚠ Offline — showing last saved data</div>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><img class="logo" src="icon.png" alt="Urvar" /> Urvar HR</div>
+    <div class="today-chip" id="todayChip"></div>
+    <div class="spacer"></div>
+    <button class="btn" onclick="App.quickActions()">＋ Actions</button>
+    <a class="btn ghost" href="/logout">Log out</a>
+  </header>
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="main" id="main"></main>
+</div>
+<div class="toasts" id="toasts"></div>
+<div id="modalRoot"></div>
+
+<script>
+//──────────────────────────────────────────────────────────────────────────
+// State & utilities
+//──────────────────────────────────────────────────────────────────────────
+const TODAY = new Date();
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const TODAY_ISO = iso(TODAY);
+
+const state = {
+  page:'overview', settings:null, employees:[], leaves:[], holidays:[],
+  attDate:TODAY_ISO, attDraft:{}, attView:'list',
+  salaryMonth:TODAY_ISO.slice(0,7),
+};
+
+const NAV = [
+  {id:'overview',  ico:'📊', label:'Overview'},
+  {id:'attendance',ico:'✓',  label:'Attendance'},
+  {id:'employees', ico:'👥', label:'Employees'},
+  {id:'leaves',    ico:'🏖', label:'Leaves'},
+  {id:'payments',  ico:'₹',  label:'Payments'},
+  {id:'reports',   ico:'📈', label:'Reports'},
+  {id:'settings',  ico:'⚙',  label:'Settings'},
+];
+
+const $ = sel => document.querySelector(sel);
+const el = (tag,attrs={},...kids)=>{const e=document.createElement(tag);
+  for(const k in attrs){if(k==='class')e.className=attrs[k];else if(k==='html')e.innerHTML=attrs[k];else e.setAttribute(k,attrs[k]);}
+  kids.flat().forEach(c=>e.append(c.nodeType?c:document.createTextNode(c)));return e;};
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '₹'+Number(n||0).toLocaleString('en-IN');
+const dDisp = s => s? new Date(s+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+const monthLabel = m => new Date(m+'-01T00:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
+const workMonthToISO = label => { const d=new Date('1 '+label); return isNaN(d)?null:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; };
+const weekday = s => new Date(s+'T00:00:00').toLocaleDateString('en-US',{weekday:'long'});
+const empById = id => state.employees.find(e=>e.id===id);
+const initials = n => n.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+
+//──────────────────────────────────────────────────────────────────────────
+// API wrapper with localStorage cache (offline-friendly)
+//──────────────────────────────────────────────────────────────────────────
+async function api(path, opts){
+  try{
+    const res = await fetch('/api'+path, {headers:{'Content-Type':'application/json'},...opts});
+    const json = await res.json();
+    if(!json.success) throw new Error(json.error||'Request failed');
+    if(!opts || !opts.method || opts.method==='GET'){
+      try{localStorage.setItem('cache:'+path, JSON.stringify(json.data));}catch(_){}
+    }
+    setOffline(false);
+    return json.data;
+  }catch(e){
+    if(!opts || !opts.method || opts.method==='GET'){
+      const cached = localStorage.getItem('cache:'+path);
+      if(cached){ setOffline(true); return JSON.parse(cached); }
+    }
+    throw e;
+  }
+}
+const get  = p => api(p);
+const post = (p,b)=> api(p,{method:'POST',body:JSON.stringify(b)});
+const put  = (p,b)=> api(p,{method:'PUT', body:JSON.stringify(b)});
+const del  = p => api(p,{method:'DELETE'});
+function setOffline(on){ $('#offline').classList.toggle('show', on); }
+
+//──────────────────────────────────────────────────────────────────────────
+// Toast & modal & confirm
+//──────────────────────────────────────────────────────────────────────────
+function toast(msg, type='success'){
+  const t = el('div',{class:'toast '+type}, msg);
+  $('#toasts').append(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='.3s';setTimeout(()=>t.remove(),300);}, 2500);
+}
+function closeModal(){ $('#modalRoot').innerHTML=''; }
+function modal({title, body, footer}){
+  const root=$('#modalRoot');
+  root.innerHTML='';
+  const overlay=el('div',{class:'overlay'});
+  overlay.addEventListener('click', e=>{ if(e.target===overlay) closeModal(); });
+  const m=el('div',{class:'modal'});
+  m.append(
+    el('div',{class:'modal-head'}, el('h3',{},title), el('button',{class:'x'},'×')),
+    typeof body==='string'? el('div',{class:'modal-body',html:body}) : el('div',{class:'modal-body'}, body),
+  );
+  if(footer) m.append(el('div',{class:'modal-foot'}, footer));
+  m.querySelector('.x').addEventListener('click', closeModal);
+  overlay.append(m); root.append(overlay);
+  return m;
+}
+function confirmDialog(message, {danger=true, okText='Delete'}={}){
+  return new Promise(resolve=>{
+    const ok=el('button',{class:'btn '+(danger?'danger':'')}, okText);
+    const cancel=el('button',{class:'btn secondary'},'Cancel');
+    modal({title:'Please confirm', body:el('div',{},message), footer:[cancel,ok]});
+    ok.addEventListener('click',()=>{closeModal();resolve(true);});
+    cancel.addEventListener('click',()=>{closeModal();resolve(false);});
+  });
+}
+
+//──────────────────────────────────────────────────────────────────────────
+// Fuzzy name matching (Bengali name tolerance)
+//──────────────────────────────────────────────────────────────────────────
+function levenshtein(a,b){
+  const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);
+  for(let j=0;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[m][n];
+}
+function fuzzyMatch(query, name){
+  const q=query.toLowerCase().replace(/\s+/g,''), n=name.toLowerCase().replace(/\s+/g,'');
+  if(!q) return true;
+  if(n.includes(q)) return true;
+  // compare against each word and whole name
+  const parts=name.toLowerCase().split(/\s+/).concat([n]);
+  return parts.some(p=>{ const dist=levenshtein(q,p.slice(0,q.length+2)); return dist<=Math.max(2,Math.floor(q.length*0.34)); });
+}
+
+//──────────────────────────────────────────────────────────────────────────
+// Effective attendance status (mirrors server logic, client-side)
+//──────────────────────────────────────────────────────────────────────────
+function leaveCovering(empId, dateStr){
+  return state.leaves.find(l=>l.employeeId===empId && l.startDate<=dateStr && dateStr<=l.endDate);
+}
+function holidayOn(dateStr){ return state.holidays.find(h=>h.date===dateStr); }
+function isWeeklyOff(emp, dateStr){ return !!emp.weeklyOff && weekday(dateStr)===emp.weeklyOff; }
+function effectiveStatus(emp, dateStr, marks){
+  const stored = (marks||[]).find(a=>a.employeeId===emp.id && a.date===dateStr);
+  if(stored) return {status:stored.status, shift:stored.shift, leaveType:stored.leaveType, notes:stored.notes, id:stored.id, source:'marked'};
+  const lv = leaveCovering(emp.id, dateStr);
+  if(lv) return {status:'on_leave', shift:null, leaveType:lv.leaveType, source:'leave'};
+  const h = holidayOn(dateStr);
+  if(h) return {status:'holiday', shift:null, leaveType:null, name:h.name, source:'holiday'};
+  if(isWeeklyOff(emp,dateStr)) return {status:'weekly_off', shift:null, leaveType:null, source:'auto'};
+  return {status:'unmarked', shift:null, leaveType:null, source:'none'};
+}
+const STATUS_LABEL = {present:'Present', on_leave:'On Leave', absent:'Absent', weekly_off:'Weekly Off', holiday:'Holiday', half_day:'Half Day', unmarked:'Not marked'};
+function statusText(eff){
+  if(eff.status==='present') return eff.shift && eff.shift!=='full' ? (eff.shift==='morning'?'Morning':'Afternoon')+' only' : 'Full Day';
+  if(eff.status==='on_leave') return (leaveTypeName(eff.leaveType)||'Leave');
+  if(eff.status==='holiday') return 'Holiday'+(eff.name?' · '+eff.name:'');
+  return STATUS_LABEL[eff.status]||eff.status;
+}
+const leaveType = c => (state.settings?.leaveTypes||[]).find(t=>t.code===c);
+const leaveTypeName = c => leaveType(c)?.name;
+const leaveColor = c => leaveType(c)?.color || '#eee';
+
+//──────────────────────────────────────────────────────────────────────────
+// Overdue / payment helpers
+//──────────────────────────────────────────────────────────────────────────
+function lastCompletedMonth(){ const d=new Date(TODAY.getFullYear(),TODAY.getMonth(),1); d.setMonth(d.getMonth()-1); return iso(d).slice(0,7); }
+function expectedPayday(month){ const d=new Date(month+'-01T00:00:00'); return iso(new Date(d.getFullYear(),d.getMonth()+1,7)); }
+// Returns [{text, employeeId}] so alert items can route to the right employee on click.
+async function computeOverdue(payments){
+  const items=[];
+  payments.filter(p=>p.balance>0 && p.dueDate && p.dueDate<TODAY_ISO).forEach(p=>{
+    const e=empById(p.employeeId);
+    items.push({employeeId:p.employeeId, text:`${e?e.name:p.employeeId}: balance ${money(p.balance)} overdue (was due ${dDisp(p.dueDate)})`});
+  });
+  const lm=lastCompletedMonth(), label=monthLabel(lm), pay=expectedPayday(lm);
+  if(TODAY_ISO>pay){
+    state.employees.filter(e=>e.basicSalary>0).forEach(e=>{
+      const paid=payments.some(p=>p.employeeId===e.id && p.workMonth===label);
+      if(!paid) items.push({employeeId:e.id, text:`${e.name}: ${label} salary not recorded (was due ${dDisp(pay)})`});
+    });
+  }
+  return items;
+}
+function alertList(overdue, leaves, payments){
+  return el('ul',{}, ...overdue.map(item=>{
+    const li=el('li',{class:'clickable'}, item.text);
+    li.addEventListener('click',()=>{ const e=empById(item.employeeId); if(e) employeeDetail(e, leaves, payments); });
+    return li;
+  }));
+}
+
+//──────────────────────────────────────────────────────────────────────────
+// Dashboard trend / highlight helpers (month-to-date only — future days excluded)
+//──────────────────────────────────────────────────────────────────────────
+// Daily + month-aggregate attendance rate. A worked single shift or a half_day status counts
+// half a present-day; weekly-off/holiday days are excluded from the expected-to-work base.
+function attendanceTrend(rep, days){
+  let totalPresent=0, totalExpected=0;
+  const daily=days.map(d=>{
+    let presentW=0, expectedW=0;
+    rep.employees.forEach(emp=>{
+      const c=emp.grid[d]; if(!c) return;
+      if(c.status==='weekly_off'||c.status==='holiday') return;
+      expectedW++;
+      if(c.status==='present') presentW += (c.shift && c.shift!=='full') ? 0.5 : 1;
+      else if(c.status==='half_day') presentW += 0.5;
+    });
+    totalPresent+=presentW; totalExpected+=expectedW;
+    return {date:d, rate: expectedW? Math.round(presentW/expectedW*100) : 0};
+  });
+  return {daily, rate: totalExpected? Math.round(totalPresent/totalExpected*100) : 0};
+}
+function dayCounts(emp, days){
+  const counts={present:0, half_day:0, on_leave:0, absent:0, weekly_off:0, holiday:0};
+  days.forEach(d=>{ const c=emp.grid[d]; if(c && counts[c.status]!==undefined) counts[c.status]++; });
+  return counts;
+}
+function employeeComposition(counts){
+  const order=[['present','Present',GRID_COLOR.present],['half_day','Half day',GRID_COLOR.half_day],
+    ['on_leave','Leave','#FFEB9C'],['absent','Absent',GRID_COLOR.absent],
+    ['weekly_off','Weekly off',GRID_COLOR.weekly_off],['holiday','Holiday',GRID_COLOR.holiday]];
+  return order.map(([key,label,color])=>({status:key,label,color,count:counts[key]||0})).filter(x=>x.count>0);
+}
+function highestPendingBalance(payments){
+  return payments.filter(p=>p.balance>0).sort((a,b)=>b.balance-a.balance)[0] || null;
+}
+function nextHoliday(holidays, todayIso){
+  return [...holidays].filter(h=>h.date>=todayIso).sort((a,b)=>a.date.localeCompare(b.date))[0] || null;
+}
+
+//──────────────────────────────────────────────────────────────────────────
+// Boot / navigation
+//──────────────────────────────────────────────────────────────────────────
+async function boot(){
+  $('#todayChip').textContent = 'Today: '+dDisp(TODAY_ISO);
+  renderNav();
+  try{
+    [state.settings, state.employees, state.holidays, state.leaves] = await Promise.all([
+      get('/settings'), get('/employees'), get('/holidays'), get('/leaves'),
+    ]);
+  }catch(e){ toast('Could not reach server — showing cached data','error'); }
+  navigate('overview');
+}
+function renderNav(){
+  const nav=$('#sidebar'); nav.innerHTML='';
+  NAV.forEach(n=>{
+    const b=el('button',{class:'nav-item'+(state.page===n.id?' active':'')},
+      el('span',{class:'ico'},n.ico), el('span',{class:'lbl'},n.label));
+    b.addEventListener('click',()=>navigate(n.id));
+    nav.append(b);
+  });
+}
+async function navigate(page){
+  // unsaved attendance guard
+  if(state.page==='attendance' && page!=='attendance' && hasDirtyDrafts()){
+    const go = await confirmDialog('You have unsaved attendance changes. Leave without saving?', {danger:false, okText:'Leave'});
+    if(!go) return;
+    state.attDraft={};
+  }
+  state.page=page; renderNav();
+  const main=$('#main'); main.innerHTML='<div class="empty-state">Loading…</div>';
+  try{
+    if(page==='overview') await renderOverview(main);
+    else if(page==='attendance') await renderAttendance(main);
+    else if(page==='employees') await renderEmployees(main);
+    else if(page==='leaves') await renderLeaves(main);
+    else if(page==='payments') await renderPayments(main);
+    else if(page==='reports') await renderReports(main);
+    else if(page==='settings') await renderSettings(main);
+    window.scrollTo(0,0);
+  }catch(e){ main.innerHTML=`<div class="empty-state">⚠ ${esc(e.message)}</div>`; }
+}
+function hasDirtyDrafts(){ return Object.values(state.attDraft).some(d=>d&&d.dirty); }
+
+function quickActions(){
+  const body=el('div',{class:'pill-list'},
+    actionPill('✓ Mark Attendance', ()=>{closeModal();navigate('attendance');}),
+    actionPill('🏖 Add Leave', ()=>{closeModal();navigate('leaves').then(()=>leaveModal());}),
+    actionPill('₹ Record Payment', ()=>{closeModal();navigate('payments');}),
+  );
+  modal({title:'Quick actions', body});
+}
+function actionPill(label, fn){ const b=el('button',{class:'btn secondary'},label); b.addEventListener('click',fn); return b; }
+
+//──────────────────────────────────────────────────────────────────────────
+// PAGE: Overview
+//──────────────────────────────────────────────────────────────────────────
+async function renderOverview(main){
+  const thisMonth = TODAY_ISO.slice(0,7);
+  const lm = lastCompletedMonth();
+  const [marks, payments, leaves, monthRep, lastSalaryRep] = await Promise.all([
+    get('/attendance?date='+TODAY_ISO), get('/payments'), get('/leaves'),
+    get('/reports/monthly?month='+thisMonth), get('/reports/salary?month='+lm),
+  ]);
+  state.leaves = leaves;
+  const effs = state.employees.map(e=>({e, eff:effectiveStatus(e,TODAY_ISO,marks)}));
+  const presentCount = effs.filter(x=>x.eff.status==='present').length;
+  const leaveCount = effs.filter(x=>x.eff.status==='on_leave').length;
+  const pendingBalance = payments.filter(p=>p.balance>0).reduce((s,p)=>s+p.balance,0);
+  const overdue = await computeOverdue(payments);
+
+  // Month-to-date trend & per-employee composition — only days that have actually happened.
+  const mtdDays = monthRep.days.filter(d=>d<=TODAY_ISO);
+  const trend = attendanceTrend(monthRep, mtdDays);
+  const empSummaries = monthRep.employees.map(emp=>{
+    const counts = dayCounts(emp, mtdDays);
+    return { employeeId: emp.employeeId, name: emp.name, counts, composition: employeeComposition(counts) };
+  });
+  const mostAbsent = empSummaries.reduce((best,s)=> (s.counts.absent>0 && (!best||s.counts.absent>best.counts.absent)) ? s : best, null);
+  const bestAttendance = empSummaries.reduce((best,s)=> (s.counts.present>0 && (!best||s.counts.present>best.counts.present)) ? s : best, null);
+  const topBalance = highestPendingBalance(payments);
+  const nextHol = nextHoliday(state.holidays, TODAY_ISO);
+  const payday = expectedPayday(lm);
+  const lastDue = lastSalaryRep.rows.filter(r=>r.basicSalary>0).reduce((s,r)=>s+r.netSalary,0);
+  const lastPaid = lastSalaryRep.rows.reduce((s,r)=> s + (r.payment ? Number(r.payment.amountPaid||0) : 0), 0);
+
+  main.innerHTML='';
+  main.append(el('div',{class:'page-head'}, el('div',{}, el('h1',{},'Overview'),
+    el('div',{class:'sub'}, dDisp(TODAY_ISO)+' · '+weekday(TODAY_ISO)))));
+
+  // alert
+  const alert=el('div',{class:'alert'+(overdue.length?'':' empty')});
+  alert.append(el('span',{class:'ico'},'⚠'),
+    el('div',{}, el('strong',{},'Outstanding salary'), alertList(overdue, leaves, payments)));
+  main.append(alert);
+
+  // KPI strip
+  main.append(el('div',{class:'grid stats'},
+    stat('Total employees', state.employees.length, false, ()=>navigate('employees')),
+    stat('Present today', presentCount, false, ()=>navigate('attendance')),
+    stat('On leave today', leaveCount, false, ()=>leaveTakersModal(effs, leaves, payments)),
+    stat('Pending balances', money(pendingBalance), pendingBalance>0, ()=>navigate('payments')),
+    stat('Attendance rate (MTD)', trend.rate+'%', trend.rate<80, ()=>navigate('reports')),
+    stat(monthLabel(lm)+' payroll', money(lastPaid)+' / '+money(lastDue), lastPaid<lastDue, ()=>navigate('payments'), true),
+    stat('Next payday', dDisp(payday), TODAY_ISO>payday, ()=>navigate('payments'), true),
+    stat('Next holiday', nextHol? nextHol.name+' · '+dDisp(nextHol.date) : 'None scheduled', false, ()=>navigate('settings'), true),
+  ));
+
+  // trends — this month so far
+  main.append(el('div',{class:'section-title'},'This month so far'));
+  const trendCard=el('div',{class:'card'},
+    el('div',{class:'tiny muted',style:'margin-bottom:6px'},'Daily attendance rate'),
+    sparklineChart(trend.daily));
+  main.append(trendCard);
+  if(empSummaries.some(s=>s.composition.length)){
+    main.append(el('div',{class:'card',style:'margin-top:14px'},
+      el('div',{class:'tiny muted',style:'margin-bottom:10px'},'Attendance breakdown by employee'),
+      compositionChart(empSummaries)));
+  }
+
+  // highlights
+  const hlCards=[];
+  if(mostAbsent) hlCards.push(highlightCard('Most absences this month', mostAbsent.name,
+    mostAbsent.counts.absent+' day'+(mostAbsent.counts.absent===1?'':'s'),
+    ()=>employeeDetail(empById(mostAbsent.employeeId), leaves, payments)));
+  if(bestAttendance) hlCards.push(highlightCard('Best attendance this month', bestAttendance.name,
+    bestAttendance.counts.present+' day'+(bestAttendance.counts.present===1?'':'s')+' present',
+    ()=>employeeDetail(empById(bestAttendance.employeeId), leaves, payments)));
+  if(topBalance) hlCards.push(highlightCard('Highest pending balance', empById(topBalance.employeeId)?.name||topBalance.employeeId,
+    money(topBalance.balance), ()=>employeeDetail(empById(topBalance.employeeId), leaves, payments)));
+  if(hlCards.length){
+    main.append(el('div',{class:'section-title'},'Highlights'));
+    main.append(el('div',{class:'grid highlights'}, ...hlCards));
+  }
+
+  // today's attendance quick-mark
+  main.append(el('div',{class:'section-title'},'Today\'s attendance',
+    actionPill('Open attendance →', ()=>navigate('attendance'))));
+  const cards=el('div',{class:'grid emp-cards'});
+  effs.forEach(({e,eff})=>{
+    const card=el('div',{class:'card'});
+    card.append(el('div',{class:'emp-head'},
+      el('div',{class:'avatar'},initials(e.name)),
+      el('div',{}, el('div',{class:'emp-name'},e.name), el('div',{class:'emp-role'},e.role))));
+    card.append(el('div',{style:'margin-top:10px;display:flex;align-items:center;gap:8px'},
+      el('span',{class:'dot '+eff.status}), el('span',{class:'tiny',style:'font-weight:600'}, statusText(eff))));
+    const quick=el('div',{class:'statusrow'});
+    [['Full','present','full'],['☀','present','morning'],['🌙','present','afternoon'],['Absent','absent',null]].forEach(([lbl,st,sh])=>{
+      const on = eff.status===st && (st!=='present'||eff.shift===sh);
+      const b=el('button',{class:'sbtn'+(on?' on'+(st==='absent'?' absent':''):'')},lbl);
+      b.addEventListener('click', async()=>{
+        await post('/attendance',{employeeId:e.id,date:TODAY_ISO,status:st,shift:sh,leaveType:null});
+        toast(e.name+' marked'); navigate('overview');
+      });
+      quick.append(b);
+    });
+    card.append(quick);
+    cards.append(card);
+  });
+  main.append(cards);
+
+  // recent leaves
+  main.append(el('div',{class:'section-title'},'Recent leaves'));
+  const recent=[...state.leaves].sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,5);
+  if(!recent.length) main.append(el('div',{class:'card empty-state'},'No leave entries yet.'));
+  else main.append(leavesTable(recent));
+}
+function stat(label, value, warn, onClick, small){
+  const card=el('div',{class:'card stat'+(small?' sm':'')+(onClick?' clickable':'')}, el('div',{class:'label'},label),
+    el('div',{class:'value'+(warn?' warn':'')}, String(value)));
+  if(onClick) card.addEventListener('click', onClick);
+  return card;
+}
+function sparklineChart(daily){
+  if(!daily.length) return el('div',{class:'muted tiny'},'No days recorded yet this month.');
+  const track=el('div',{class:'trend'});
+  daily.forEach(d=>track.append(el('div',{class:'trend-bar',
+    style:`height:${Math.max(4,d.rate)}%`, title:`${dDisp(d.date)}: ${d.rate}%`})));
+  return track;
+}
+function compositionChart(empSummaries){
+  const bars=el('div',{class:'bars'});
+  empSummaries.forEach(s=>{
+    if(!s.composition.length) return;
+    const total=s.composition.reduce((sum,x)=>sum+x.count,0);
+    const track=el('div',{class:'bar-track'});
+    s.composition.forEach(seg=>{
+      const w = total? seg.count/total*100 : 0;
+      track.append(el('div',{class:'bar-seg',style:`width:${w}%;background:${seg.color}`,title:`${seg.label}: ${seg.count}`},
+        seg.count>=1?String(seg.count):''));
+    });
+    bars.append(el('div',{class:'bar-row'}, el('div',{class:'tiny',style:'font-weight:600'}, s.name), track));
+  });
+  return bars;
+}
+function highlightCard(label, name, valueText, onClick){
+  const card=el('div',{class:'card highlight-card clickable'},
+    el('div',{class:'tiny muted'},label), el('div',{class:'hl-name'},name), el('div',{class:'hl-val'},valueText));
+  card.addEventListener('click', onClick);
+  return card;
+}
+function leaveTakersModal(effs, leaves, payments){
+  const list=effs.filter(x=>x.eff.status==='on_leave');
+  const body=el('div',{class:'pill-list'});
+  if(!list.length) body.append(el('div',{class:'muted tiny'},'No one is on leave today.'));
+  list.forEach(({e,eff})=>{
+    const b=el('button',{class:'btn secondary'}, `${e.name} · ${leaveTypeName(eff.leaveType)||eff.leaveType||'Leave'}`);
+    b.addEventListener('click',()=>{ closeModal(); employeeDetail(e, leaves, payments); });
+    body.append(b);
+  });
+  modal({title:'On leave today', body});
+}
+
+//──────────────────────────────────────────────────────────────────────────
+// PAGE: Attendance
+//──────────────────────────────────────────────────────────────────────────
+async function renderAttendance(main){
+  const marks = await get('/attendance?date='+state.attDate);
+  state.attDraft = {};
+  main.innerHTML='';
+  const head=el('div',{class:'page-head'});
+  head.append(el('div',{}, el('h1',{},'Attendance'), el('div',{class:'sub'}, weekday(state.attDate))));
+  const right=el('div',{style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap'});
+  // date nav
+  const nav=el('div',{class:'datenav'});
+  const prev=el('button',{},'‹'), next=el('button',{},'›');
+  const dInput=el('input',{type:'date',value:state.attDate});
+  prev.addEventListener('click',()=>shiftDay(-1));
+  next.addEventListener('click',()=>shiftDay(1));
+  dInput.addEventListener('change',e=>{state.attDate=e.target.value;navigate('attendance');});
+  nav.append(prev,dInput,next);
+  right.append(nav);
+  const toggle=el('button',{class:'btn secondary'}, state.attView==='list'?'📅 Month view':'☰ List view');
+  toggle.addEventListener('click',()=>{state.attView=state.attView==='list'?'month':'list';navigate('attendance');});
+  right.append(toggle);
+  head.append(right);
+  main.append(head);
+
+  if(state.attView==='month'){ await renderAttendanceMonth(main); return; }
+
+  const saveAll=el('button',{class:'btn'},'💾 Save all');
+  saveAll.addEventListener('click',()=>saveAllAttendance());
+  main.append(el('div',{style:'margin-bottom:14px'}, saveAll));
+
+  state.employees.forEach(e=>{
+    const eff=effectiveStatus(e,state.attDate,marks);
+    state.attDraft[e.id]={status:eff.status, shift:eff.shift||null, leaveType:eff.leaveType||null,
+      notes:eff.notes||'', id:eff.id||null, auto:(eff.source!=='marked'), dirty:false};
+    main.append(attRow(e, eff));
+  });
+}
+function shiftDay(n){ const d=new Date(state.attDate+'T00:00:00'); d.setDate(d.getDate()+n); state.attDate=iso(d); navigate('attendance'); }
+
+function attRow(emp, eff){
+  const d=state.attDraft[emp.id];
+  const row=el('div',{class:'att-row'+((eff.source==='auto'||eff.source==='holiday')?' off':'')});
+  const top=el('div',{class:'emp-head'},
+    el('div',{class:'avatar'},initials(emp.name)),
+    el('div',{}, el('div',{class:'emp-name'},emp.name), el('div',{class:'emp-role'},emp.role)));
+  const autoBadge = eff.source==='holiday' ? el('span',{class:'badge'},'🔴 Holiday'+(eff.name?': '+eff.name:''))
+    : eff.source==='auto' ? el('span',{class:'badge'},'Weekly Off') : null;
+  if(autoBadge){ top.append(el('div',{style:'flex:1'})); top.append(autoBadge); }
+  row.append(top);
+
+  const opts=[['✅ Full','present','full'],['☀ Morning','present','morning'],['🌙 Afternoon','present','afternoon'],
+    ['❌ Absent','absent',null],['🏖 Leave','on_leave',null],['🔴 Holiday','holiday',null]];
+  const sr=el('div',{class:'statusrow'});
+  const extra=el('div',{class:'att-extra'});
+  function paint(){
+    sr.querySelectorAll('.sbtn').forEach(b=>{
+      const st=b.dataset.st, sh=b.dataset.sh||null;
+      const on = d.status===st && (st!=='present'|| (d.shift||'full')===(sh||'full'));
+      b.className='sbtn'+(on?(' on'+(st==='on_leave'?' leave':st==='absent'?' absent':st==='holiday'?' holiday':'')):'');
+    });
+    extra.innerHTML='';
+    if(d.status==='on_leave'){
+      const sel=el('select',{});
+      (state.settings.leaveTypes||[]).forEach(t=>sel.append(el('option',{value:t.code,...(d.leaveType===t.code?{selected:'selected'}:{})}, `${t.code} · ${t.name}`)));
+      if(!d.leaveType){ d.leaveType=(state.settings.leaveTypes[0]||{}).code; }
+      sel.value=d.leaveType;
+      sel.addEventListener('change',e=>{d.leaveType=e.target.value;d.dirty=true;});
+      extra.append(el('div',{class:'field'}, el('label',{},'Leave type'), sel));
+    }
+    const notes=el('input',{type:'text',placeholder:'Notes (optional)',value:d.notes});
+    notes.addEventListener('input',e=>{d.notes=e.target.value;d.dirty=true;});
+    extra.append(el('div',{class:'field',style:'flex:1;min-width:160px'}, el('label',{},'Notes'), notes));
+    const save=el('button',{class:'btn sm'},'Save');
+    save.addEventListener('click',()=>saveAttendance(emp.id));
+    extra.append(el('div',{style:'align-self:flex-end'}, save));
+    // Clear is only offered for a stored mark — it reverts the day to its computed default
+    // (covering leave / holiday / weekly-off / unmarked) by deleting the attendance record.
+    if(d.id){
+      const clear=el('button',{class:'btn sm ghost'},'Clear');
+      clear.addEventListener('click',async()=>{
+        if(await confirmDialog('Clear this mark? The day reverts to its default (leave / holiday / weekly-off / unmarked).',{okText:'Clear'})){
+          try{ await del('/attendance/'+d.id); toast('Cleared'); navigate('attendance'); }
+          catch(err){ toast(err.message,'error'); }
+        }
+      });
+      extra.append(el('div',{style:'align-self:flex-end'}, clear));
+    }
+  }
+  opts.forEach(([lbl,st,sh])=>{
+    const b=el('button',{class:'sbtn'}, lbl); b.dataset.st=st; if(sh)b.dataset.sh=sh;
+    b.addEventListener('click',()=>{ d.status=st; d.shift=sh; if(st!=='on_leave')d.leaveType=null; d.dirty=true; paint(); });
+    sr.append(b);
+  });
+  row.append(sr, extra);
+  paint();
+  return row;
+}
+async function saveAttendance(empId){
+  const d=state.attDraft[empId];
+  if(d.status==='unmarked'){ toast('Pick a status first','error'); return; }
+  if(d.auto && !d.dirty){ toast('Auto day (weekly-off/holiday/leave) — pick a status to override','error'); return; }
+  try{
+    await post('/attendance',{employeeId:empId,date:state.attDate,status:d.status,shift:d.shift,leaveType:d.status==='on_leave'?d.leaveType:null,notes:d.notes});
+    d.dirty=false; toast(empById(empId).name+' saved');
+  }catch(e){ toast('Save failed: '+e.message,'error'); }
+}
+async function saveAllAttendance(){
+  // Only persist rows the user actually changed. Untouched auto rows (weekly-off / holiday /
+  // leave-from-tracker) stay computed, never materialized into stored records.
+  const ids=Object.keys(state.attDraft).filter(id=>state.attDraft[id].dirty);
+  if(!ids.length){ toast('No changes to save'); return; }
+  let n=0;
+  for(const id of ids){ const d=state.attDraft[id]; if(d.status==='unmarked')continue;
+    try{ await post('/attendance',{employeeId:id,date:state.attDate,status:d.status,shift:d.shift,leaveType:d.status==='on_leave'?d.leaveType:null,notes:d.notes}); d.dirty=false; n++; }catch(_){}
+  }
+  toast(n+' record'+(n===1?'':'s')+' saved');
+}
+async function renderAttendanceMonth(main){
+  const month=state.attDate.slice(0,7);
+  const rep=await get('/reports/monthly?month='+month);
+  main.append(reportGrid(rep));
+}
+
+//──────────────────────────────────────────────────────────────────────────
+// PAGE: Employees
+//──────────────────────────────────────────────────────────────────────────
+async function renderEmployees(main){
+  const [leaves, payments] = await Promise.all([get('/leaves'), get('/payments')]);
+  state.leaves=leaves;
+  main.innerHTML='';
+  const head=el('div',{class:'page-head'});
+  head.append(el('h1',{},'Employees'));
+  const add=el('button',{class:'btn'},'＋ Add employee');
+  add.addEventListener('click',()=>employeeModal());
+  head.append(add); main.append(head);
+
+  const search=el('input',{type:'text',placeholder:'Search name (fuzzy)…',style:'max-width:280px;margin-bottom:16px'});
+  main.append(search);
+  const wrap=el('div',{class:'grid emp-cards'});
+  main.append(wrap);
+  const year=TODAY_ISO.slice(0,4);
+  function draw(q){
+    wrap.innerHTML='';
+    const list=state.employees.filter(e=>!q||fuzzyMatch(q,e.name));
+    if(!list.length){ wrap.append(el('div',{class:'empty-state'},'No matching employee.')); return; }
+    list.forEach(e=>{
+      const leaveDays=leaves.filter(l=>l.employeeId===e.id && (l.startDate.startsWith(year)||l.endDate.startsWith(year)))
+        .reduce((s,l)=>s+l.days,0);
+      const card=el('div',{class:'card'});
+      card.append(el('div',{class:'emp-head'},
+        el('div',{class:'avatar'},initials(e.name)),
+        el('div',{}, el('div',{class:'emp-name'},e.name), el('div',{class:'emp-role'},e.role))));
+      card.append(el('div',{class:'tiny muted',style:'margin-top:10px;line-height:1.7'},
+        el('div',{}, 'Basic: ', el('strong',{},money(e.basicSalary))),
+        el('div',{}, 'Weekly off: ', el('strong',{}, e.weeklyOff||'None')),
+        el('div',{}, `Leave ${year}: `, el('strong',{}, leaveDays+' days'))));
+      const acts=el('div',{class:'statusrow'});
+      const view=el('button',{class:'btn sm secondary'},'Details');
+      const edit=el('button',{class:'btn sm secondary'},'Edit');
+      const rm=el('button',{class:'btn sm ghost'},'🗑');
+      view.addEventListener('click',()=>employeeDetail(e, leaves, payments));
+      edit.addEventListener('click',()=>employeeModal(e));
+      rm.addEventListener('click',async()=>{
+        if(await confirmDialog(`Delete ${e.name}? This does not remove their history records.`)){
+          await del('/employees/'+e.id); state.employees=state.employees.filter(x=>x.id!==e.id);
+          toast('Employee deleted'); draw(search.value);
+        }
+      });
+      acts.append(view,edit,rm); card.append(acts);
+      wrap.append(card);
+    });
+  }
+  search.addEventListener('input',e=>draw(e.target.value));
+  draw('');
+}
+function employeeModal(emp){
+  const isEdit=!!emp; emp=emp||{name:'',role:'',weeklyOff:'Sunday',basicSalary:0,phone:'',joinDate:TODAY_ISO};
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const f={};
+  const body=el('div',{},
+    field('Name', f.name=el('input',{type:'text',value:emp.name})),
+    field('Role', f.role=el('input',{type:'text',value:emp.role})),
+    el('div',{class:'row2'},
+      field('Weekly off', f.weeklyOff=select([['','None'],...days.map(d=>[d,d])], emp.weeklyOff||'')),
+      field('Basic salary (₹)', f.basicSalary=el('input',{type:'number',value:emp.basicSalary}))),
+    el('div',{class:'row2'},
+      field('Phone', f.phone=el('input',{type:'text',value:emp.phone||''})),
+      field('Join date', f.joinDate=el('input',{type:'date',value:emp.joinDate||TODAY_ISO}))),
+  );
+  const save=el('button',{class:'btn'},isEdit?'Save changes':'Add employee');
+  const cancel=el('button',{class:'btn secondary'},'Cancel'); cancel.addEventListener('click',closeModal);
+  modal({title:isEdit?'Edit employee':'Add employee', body, footer:[cancel,save]});
+  save.addEventListener('click',async()=>{
+    const payload={name:f.name.value.trim(),role:f.role.value.trim(),weeklyOff:f.weeklyOff.value||null,
+      basicSalary:Number(f.basicSalary.value)||0,phone:f.phone.value.trim(),joinDate:f.joinDate.value};
+    if(!payload.name){toast('Name is required','error');return;}
+    try{
+      if(isEdit){ const u=await put('/employees/'+emp.id,payload); Object.assign(empById(emp.id),u); }
+      else { const u=await post('/employees',payload); state.employees.push(u); }
+      closeModal(); toast('Saved'); navigate('employees');
+    }catch(e){toast(e.message,'error');}
+  });
+}
+async function employeeDetail(emp, leaves, payments){
+  const att = await get(`/attendance?employeeId=${emp.id}&month=${TODAY_ISO.slice(0,7)}`);
+  const empLeaves=leaves.filter(l=>l.employeeId===emp.id);
+  const empPays=payments.filter(p=>p.employeeId===emp.id);
+  const body=el('div',{});
+  body.append(el('div',{class:'tiny muted',style:'line-height:1.8'},
+    el('div',{},'Role: '+emp.role),
+    el('div',{},'Basic salary: '+money(emp.basicSalary)),
+    el('div',{},'Weekly off: '+(emp.weeklyOff||'None')),
+    el('div',{},'Joined: '+dDisp(emp.joinDate))));
+  body.append(el('div',{class:'section-title'},`Leave history (${empLeaves.length})`));
+  body.append(empLeaves.length?leavesTable(empLeaves):el('div',{class:'muted tiny'},'No leaves.'));
+  body.append(el('div',{class:'section-title'},`Payments (${empPays.length})`));
+  body.append(empPays.length?paymentsTable(empPays):el('div',{class:'muted tiny'},'No payments.'));
+  body.append(el('div',{class:'section-title'},`This month's attendance (${att.length} marked)`));
+  body.append(el('div',{class:'muted tiny'}, att.length? att.map(a=>dDisp(a.date)+': '+statusText({status:a.status,shift:a.shift,leaveType:a.leaveType})).join(' · ') : 'None yet.'));
+  modal({title:emp.name, body});
+}
+
+//──────────────────────────────────────────────────────────────────────────
+// PAGE: Leaves
+//──────────────────────────────────────────────────────────────────────────
+async function renderLeaves(main){
+  state.leaves = await get('/leaves');
+  main.innerHTML='';
+  const head=el('div',{class:'page-head'});
+  head.append(el('h1',{},'Leave Tracker'));
+  const add=el('button',{class:'btn'},'＋ Add leave');
+  add.addEventListener('click',()=>leaveModal());
+  head.append(add); main.append(head);
+
+  // filters
+  const fEmp=select([['','All employees'],...state.employees.map(e=>[e.id,e.name])],'');
+  const fType=select([['','All types'],...(state.settings.leaveTypes||[]).map(t=>[t.code,t.name])],'');
+  const fYear=select([...new Set(state.leaves.map(l=>l.startDate.slice(0,4)).concat(TODAY_ISO.slice(0,4)))].sort().reverse().map(y=>[y,y]), TODAY_ISO.slice(0,4));
+  const fMonth=el('input',{type:'month'});
+  const filters=el('div',{class:'filters'},
+    field('Employee',fEmp), field('Type',fType), field('Year',fYear), field('Month',fMonth));
+  main.append(filters);
+  const out=el('div',{}); main.append(out);
+  function draw(){
+    let list=[...state.leaves];
+    if(fEmp.value) list=list.filter(l=>l.employeeId===fEmp.value);
+    if(fType.value) list=list.filter(l=>l.leaveType===fType.value);
+    if(fYear.value) list=list.filter(l=>l.startDate.startsWith(fYear.value)||l.endDate.startsWith(fYear.value));
+    if(fMonth.value) list=list.filter(l=>l.startDate.startsWith(fMonth.value)||l.endDate.startsWith(fMonth.value));
+    list.sort((a,b)=>b.startDate.localeCompare(a.startDate));
+    out.innerHTML='';
+    out.append(list.length?leavesTable(list,true):el('div',{class:'card empty-state'},'No leaves match.'));
+    out.append(el('div',{class:'section-title'},`Annual summary — ${fYear.value}`));
+    out.append(annualLeaveMatrix(fYear.value));
+  }
+  [fEmp,fType,fYear,fMonth].forEach(x=>x.addEventListener('change',draw));
+  draw();
+}
+function leavesTable(list, withActions){
+  const t=el('table',{});
+  const heads=['Employee','Start','End','Type','Days','Notes','Status'];
+  if(withActions) heads.push('');
+  t.append(el('thead',{}, el('tr',{}, ...heads.map(h=>el('th',{},h)))));
+  const tb=el('tbody',{});
+  list.forEach(l=>{
+    const e=empById(l.employeeId);
+    const lt=leaveType(l.leaveType);
+    const tr=el('tr',{});
+    tr.append(el('td',{},e?e.name:l.employeeId),
+      el('td',{},dDisp(l.startDate)), el('td',{},dDisp(l.endDate)),
+      el('td',{}, el('span',{class:'lt-cell',style:`background:${lt?lt.color:'#eee'}`}, l.leaveType)),
+      el('td',{},String(l.days)), el('td',{},l.notes||'—'), el('td',{},l.status||'approved'));
+    if(withActions){
+      const td=el('td',{});
+      const ed=el('button',{class:'btn sm ghost'},'✎'); const rm=el('button',{class:'btn sm ghost'},'🗑');
+      ed.addEventListener('click',()=>leaveModal(l));
+      rm.addEventListener('click',async()=>{ if(await confirmDialog('Delete this leave entry?')){ await del('/leaves/'+l.id); state.leaves=state.leaves.filter(x=>x.id!==l.id); toast('Leave deleted'); navigate('leaves'); }});
+      td.append(ed,rm); tr.append(td);
+    }
+    tb.append(tr);
+  });
+  t.append(tb);
+  return el('div',{class:'table-wrap'}, t);
+}
+function annualLeaveMatrix(year){
+  const types=state.settings.leaveTypes||[];
+  const t=el('table',{});
+  t.append(el('thead',{}, el('tr',{}, el('th',{},'Employee'), ...types.map(ty=>el('th',{class:'center'},ty.code)), el('th',{class:'center'},'Total'))));
+  const tb=el('tbody',{});
+  state.employees.forEach(e=>{
+    const tr=el('tr',{}, el('td',{},e.name));
+    let total=0;
+    types.forEach(ty=>{
+      const d=state.leaves.filter(l=>l.employeeId===e.id && l.leaveType===ty.code && (l.startDate.startsWith(year)||l.endDate.startsWith(year))).reduce((s,l)=>s+l.days,0);
+      total+=d;
+      tr.append(el('td',{class:'center',style:d?`background:${ty.color}`:''}, d||'—'));
+    });
+    tr.append(el('td',{class:'center',style:'font-weight:700'}, total||'—'));
+    tb.append(tr);
+  });
+  t.append(tb);
+  return el('div',{class:'table-wrap'}, t);
+}
+function leaveModal(lv){
+  const isEdit=!!lv; lv=lv||{employeeId:state.employees[0]?.id,startDate:TODAY_ISO,endDate:TODAY_ISO,leaveType:'SL',days:1,notes:''};
+  const f={};
+  const computeDays=()=>{ const a=new Date(f.start.value+'T00:00:00'),b=new Date(f.end.value+'T00:00:00');
+    const d=Math.round((b-a)/86400000)+1; if(d>0 && f.lt.value!=='HD') f.days.value=d; if(f.lt.value==='HD')f.days.value=0.5; };
+  const body=el('div',{},
+    field('Employee', f.emp=select(state.employees.map(e=>[e.id,e.name]), lv.employeeId)),
+    el('div',{class:'row2'},
+      field('Start date', f.start=el('input',{type:'date',value:lv.startDate})),
+      field('End date', f.end=el('input',{type:'date',value:lv.endDate}))),
+    el('div',{class:'row2'},
+      field('Leave type', f.lt=select((state.settings.leaveTypes||[]).map(t=>[t.code,`${t.code} · ${t.name}`]), lv.leaveType)),
+      field('Days', f.days=el('input',{type:'number',step:'0.5',value:lv.days}))),
+    field('Notes', f.notes=el('textarea',{},lv.notes||'')),
+  );
+  f.start.addEventListener('change',computeDays); f.end.addEventListener('change',computeDays); f.lt.addEventListener('change',computeDays);
+  const save=el('button',{class:'btn'},isEdit?'Save':'Add leave');
+  const cancel=el('button',{class:'btn secondary'},'Cancel'); cancel.addEventListener('click',closeModal);
+  modal({title:isEdit?'Edit leave':'Add leave', body, footer:[cancel,save]});
+  save.addEventListener('click',async()=>{
+    const payload={employeeId:f.emp.value,startDate:f.start.value,endDate:f.end.value,leaveType:f.lt.value,days:Number(f.days.value),notes:f.notes.value.trim()};
+    if(payload.endDate<payload.startDate){toast('End date is before start date','error');return;}
+    try{ if(isEdit) await put('/leaves/'+lv.id,payload); else await post('/leaves',payload);
+      closeModal(); toast('Leave saved'); navigate('leaves'); }catch(e){toast(e.message,'error');}
+  });
+}
+
+//──────────────────────────────────────────────────────────────────────────
+// PAGE: Payments
+//──────────────────────────────────────────────────────────────────────────
+async function renderPayments(main){
+  const [payments, leaves] = await Promise.all([get('/payments'), get('/leaves')]);
+  state.leaves = leaves;
+  const overdue = await computeOverdue(payments);
+  main.innerHTML='';
+  main.append(el('div',{class:'page-head'}, el('h1',{},'Payments')));
+  const alert=el('div',{class:'alert'+(overdue.length?'':' empty')},
+    el('span',{class:'ico'},'⚠'),
+    el('div',{}, el('strong',{},'Outstanding'), alertList(overdue, leaves, payments)));
+  main.append(alert);
+
+  // salary calculator
+  main.append(el('div',{class:'section-title'},'Salary calculator'));
+  const mInput=el('input',{type:'month',value:state.salaryMonth,style:'max-width:200px'});
+  mInput.addEventListener('change',e=>{state.salaryMonth=e.target.value;navigate('payments');});
+  main.append(el('div',{style:'margin-bottom:14px'}, field('Work month', mInput)));
+  const calcWrap=el('div',{}); main.append(calcWrap);
+  const rep=await get('/reports/salary?month='+state.salaryMonth);
+  calcWrap.append(salaryCalcTable(rep, payments));
+
+  // ledger
+  main.append(el('div',{class:'section-title'},'Payment ledger'));
+  main.append(payments.length?paymentsTable([...payments].sort((a,b)=>(b.paidDate||'').localeCompare(a.paidDate||'')), true):el('div',{class:'card empty-state'},'No payments recorded.'));
+}
+function salaryCalcTable(rep, payments){
+  const t=el('table',{});
+  t.append(el('thead',{}, el('tr',{}, ...['Employee','Basic','Unpaid days','Deductions','Phone recharge','Net','Status',''].map(h=>el('th',{},h)))));
+  const tb=el('tbody',{});
+  rep.rows.forEach(r=>{
+    const paid = payments.find(p=>p.employeeId===r.employeeId && p.workMonth===rep.workMonth);
+    const tr=el('tr',{});
+    const phone=el('input',{type:'number',value:r.phoneRecharge||0,style:'width:90px'});
+    const netCell=el('td',{class:'right'}, money(r.netSalary));
+    phone.addEventListener('input',()=>{ const net=r.grossSalary+Number(phone.value||0)-r.deductions; netCell.textContent=money(net); r._net=net; r._phone=Number(phone.value||0); });
+    r._net=r.netSalary; r._phone=r.phoneRecharge||0;
+    const nameCell=el('td',{}, r.name);
+    if(r.prorated) nameCell.append(el('div',{class:'tiny muted'}, r.employedDays? `Prorated · ${r.employedDays}/${r.monthDays} days`:'Not employed this month'));
+    tr.append(nameCell, el('td',{class:'right'},money(r.basicSalary)),
+      el('td',{class:'center'},String(r.leaveDays)), el('td',{class:'right'},money(r.deductions)),
+      el('td',{},phone), netCell,
+      el('td',{}, paid? el('span',{class:'badge'}, paid.paymentType==='full'?'Paid':'Partial · '+money(paid.balance)) : el('span',{class:'muted tiny'},'Unpaid')));
+    const blocked = !!paid || r.employedDays===0;
+    const rec=el('button',{class:'btn sm'+(blocked?' secondary':'')}, paid?'Recorded':'Record');
+    if(blocked) rec.disabled=true;
+    rec.addEventListener('click',()=>paymentModal({employee:empById(r.employeeId), workMonth:rep.workMonth, calc:r}));
+    tr.append(el('td',{}, rec));
+    tb.append(tr);
+  });
+  t.append(tb);
+  return el('div',{class:'table-wrap'}, t);
+}
+function paymentsTable(list, withActions){
+  const t=el('table',{});
+  const heads=['Employee','Work month','Paid date','Amount','Type','Balance','Due date','Notes'];
+  if(withActions) heads.push('');
+  t.append(el('thead',{}, el('tr',{}, ...heads.map(h=>el('th',{},h)))));
+  const tb=el('tbody',{});
+  list.forEach(p=>{
+    const e=empById(p.employeeId);
+    const overdue = p.balance>0 && p.dueDate && p.dueDate<TODAY_ISO;
+    const tr=el('tr',{});
+    tr.append(el('td',{},e?e.name:p.employeeId), el('td',{},p.workMonth), el('td',{},dDisp(p.paidDate)),
+      el('td',{class:'right'},money(p.amountPaid)),
+      el('td',{}, el('span',{class:'badge'},p.paymentType)),
+      el('td',{class:'right'+(overdue?'':''),style:overdue?'color:var(--red);font-weight:700':''}, p.balance>0?money(p.balance):'—'),
+      el('td',{style:overdue?'color:var(--red);font-weight:600':''}, p.dueDate?dDisp(p.dueDate):'—'),
+      el('td',{},p.notes||'—'));
+    if(withActions){
+      const td=el('td',{});
+      const ed=el('button',{class:'btn sm ghost'},'✎');
+      ed.addEventListener('click',()=>paymentEditModal(p));
+      const rm=el('button',{class:'btn sm ghost'},'🗑');
+      rm.addEventListener('click',async()=>{ if(await confirmDialog(`Delete the ${p.workMonth} payment for ${(empById(p.employeeId)||{}).name||''}?`)){ try{ await del('/payments/'+p.id); toast('Payment deleted'); navigate('payments'); }catch(err){ toast(err.message,'error'); } }});
+      td.append(ed,rm); tr.append(td);
+    }
+    tb.append(tr);
+  });
+  t.append(tb);
+  return el('div',{class:'table-wrap'}, t);
+}
+function paymentModal({employee, workMonth, calc}){
+  const f={};
+  const net = calc? (calc._net ?? calc.netSalary) : 0;
+  const body=el('div',{},
+    field('Employee', f.disp=el('input',{type:'text',value:employee.name,disabled:'disabled'})),
+    el('div',{class:'row2'},
+      field('Work month', f.wm=el('input',{type:'text',value:workMonth,disabled:'disabled'})),
+      field('Paid date', f.paid=el('input',{type:'date',value:TODAY_ISO}))),
+    el('div',{class:'row2'},
+      field('Net salary (₹)', f.net=el('input',{type:'number',value:net})),
+      field('Amount paid (₹)', f.amt=el('input',{type:'number',value:net}))),
+    el('div',{class:'tiny muted'}, 'If amount paid is less than net, the balance and a due date (paid + 3 days) are set automatically.'),
+    field('Notes', f.notes=el('textarea',{},'')),
+  );
+  const save=el('button',{class:'btn'},'Record payment');
+  const cancel=el('button',{class:'btn secondary'},'Cancel'); cancel.addEventListener('click',closeModal);
+  modal({title:'Record payment', body, footer:[cancel,save]});
+  save.addEventListener('click',async()=>{
+    const payload={employeeId:employee.id, workMonth, paidDate:f.paid.value,
+      basicSalary:calc?calc.basicSalary:0, leaveDays:calc?calc.leaveDays:0, deductions:calc?calc.deductions:0,
+      phoneRecharge:calc?(calc._phone??calc.phoneRecharge):0, grossSalary:calc?calc.grossSalary:0,
+      netSalary:Number(f.net.value), amountPaid:Number(f.amt.value), notes:f.notes.value.trim()};
+    try{ await post('/payments',payload); closeModal(); toast('Payment recorded'); navigate('payments'); }
+    catch(e){toast(e.message,'error');}
+  });
+}
+function paymentEditModal(p){
+  const f={};
+  let applyCalc=null;
+  const hint=el('div',{class:'tiny muted'},'Checking current salary…');
+  const body=el('div',{},
+    el('div',{class:'row2'},
+      field('Net salary (₹)', f.net=el('input',{type:'number',value:p.netSalary})),
+      field('Amount paid (₹)', f.amt=el('input',{type:'number',value:p.amountPaid}))),
+    hint,
+    field('Notes', f.notes=el('textarea',{},p.notes||'')),
+  );
+  const save=el('button',{class:'btn'},'Save');
+  const cancel=el('button',{class:'btn secondary'},'Cancel'); cancel.addEventListener('click',closeModal);
+  modal({title:`Edit payment — ${p.workMonth}`, body, footer:[cancel,save]});
+  // Compare stored net against the current (live) salary calculation for this work month.
+  const ym=workMonthToISO(p.workMonth);
+  if(ym){
+    get('/reports/salary?month='+ym).then(rep=>{
+      const r=rep.rows.find(x=>x.employeeId===p.employeeId);
+      if(!r){ hint.textContent=''; return; }
+      if(Number(r.netSalary)===Number(p.netSalary)){ hint.textContent=`✓ Net matches current salary (${money(r.netSalary)}).`; return; }
+      hint.innerHTML='';
+      hint.append(`⚠ Current calculated net is ${money(r.netSalary)} (this record stores ${money(p.netSalary)}). `);
+      const use=el('button',{class:'btn sm secondary',style:'margin-top:6px'},'Use calculated net');
+      use.addEventListener('click',()=>{ f.net.value=r.netSalary; applyCalc={basicSalary:r.basicSalary,grossSalary:r.grossSalary,phoneRecharge:r.phoneRecharge,deductions:r.deductions,leaveDays:r.leaveDays}; hint.textContent=`Net set to ${money(r.netSalary)} — click Save to apply.`; });
+      hint.append(el('div',{},use));
+    }).catch(()=>{ hint.textContent=''; });
+  } else hint.textContent='';
+  save.addEventListener('click',async()=>{
+    const payload={netSalary:Number(f.net.value),amountPaid:Number(f.amt.value),notes:f.notes.value.trim()};
+    if(applyCalc){ Object.assign(payload, applyCalc); }
+    try{ await put('/payments/'+p.id,payload);
+      closeModal(); toast('Payment updated'); navigate('payments'); }catch(e){toast(e.message,'error');}
+  });
+}
+
+//──────────────────────────────────────────────────────────────────────────
+// PAGE: Reports
+//──────────────────────────────────────────────────────────────────────────
+async function renderReports(main){
+  main.innerHTML='';
+  main.append(el('div',{class:'page-head'}, el('h1',{},'Reports')));
+  const mInput=el('input',{type:'month',value:state.salaryMonth,style:'max-width:190px'});
+  const yInput=el('input',{type:'number',value:TODAY_ISO.slice(0,4),style:'max-width:120px'});
+  const exportBtn=el('button',{class:'btn'},'⬇ Export to Excel');
+  exportBtn.addEventListener('click',()=>{ window.location.href='/api/reports/export?month='+mInput.value; });
+  main.append(el('div',{class:'filters'}, field('Month',mInput), field('Year (leaves)',yInput),
+    el('div',{style:'align-self:flex-end'}, exportBtn)));
+
+  const att=el('div',{}); const sal=el('div',{}); const lv=el('div',{});
+  main.append(el('div',{class:'section-title'},'Monthly attendance'), att,
+    el('div',{class:'section-title'},'Monthly salary'), sal,
+    el('div',{class:'section-title'},'Annual leave summary'), lv);
+
+  async function drawMonth(){
+    att.innerHTML='Loading…'; sal.innerHTML='Loading…';
+    const [rep, srep] = await Promise.all([get('/reports/monthly?month='+mInput.value), get('/reports/salary?month='+mInput.value)]);
+    att.innerHTML=''; att.append(reportGrid(rep));
+    sal.innerHTML=''; sal.append(salaryReportTable(srep));
+  }
+  async function drawYear(){ lv.innerHTML='Loading…'; const r=await get('/reports/leaves?year='+yInput.value); lv.innerHTML=''; lv.append(leaveBarChart(r)); }
+  mInput.addEventListener('change',()=>{state.salaryMonth=mInput.value;drawMonth();});
+  yInput.addEventListener('change',drawYear);
+  await drawMonth(); await drawYear();
+}
+const GRID_COLOR={present:'#D5F5E3',half_day:'#FCE4D6',absent:'#F8CBAD',weekly_off:'#EFEBE3',holiday:'#BDD7EE',unmarked:'#FFFFFF'};
+const GRID_LABEL={present:'P',half_day:'½',absent:'A',weekly_off:'·',holiday:'H',unmarked:''};
+function cellFor(c){
+  if(c.status==='on_leave') return {bg:leaveColor(c.leaveType), txt:c.leaveType};
+  if(c.status==='present' && c.shift && c.shift!=='full') return {bg:'#E2F0D9', txt:c.shift==='morning'?'M':'A'};
+  return {bg:GRID_COLOR[c.status]||'#fff', txt:GRID_LABEL[c.status]??''};
+}
+function reportGrid(rep){
+  const t=el('table',{class:'rgrid'});
+  const dayNums=rep.days.map(d=>d.slice(8));
+  t.append(el('thead',{}, el('tr',{}, el('th',{class:'name'},'Employee'), ...dayNums.map(d=>el('th',{},d)))));
+  const tb=el('tbody',{});
+  rep.employees.forEach(emp=>{
+    const tr=el('tr',{}, el('td',{class:'name'},emp.name));
+    rep.days.forEach(d=>{ const c=cellFor(emp.grid[d]); tr.append(el('td',{class:'rcell',style:`background:${c.bg}`,title:d}, c.txt)); });
+    tb.append(tr);
+  });
+  t.append(tb);
+  const legend=el('div',{class:'tiny muted',style:'margin-top:8px'},'P Present · M/A half-day · A Absent · H Holiday · · Weekly off · leave codes shown directly');
+  return el('div',{}, el('div',{class:'table-wrap'}, t), legend);
+}
+function salaryReportTable(srep){
+  const t=el('table',{});
+  t.append(el('thead',{}, el('tr',{}, ...['Employee','Basic','Working days','Per day','Unpaid days','Deductions','Phone','Net'].map(h=>el('th',{},h)))));
+  const tb=el('tbody',{});
+  srep.rows.forEach(r=>{
+    const nameCell=el('td',{}, r.name);
+    if(r.prorated) nameCell.append(el('div',{class:'tiny muted'}, r.employedDays? `Prorated · ${r.employedDays}/${r.monthDays} days`:'Not employed this month'));
+    tb.append(el('tr',{},
+      nameCell, el('td',{class:'right'},money(r.basicSalary)), el('td',{class:'center'},String(r.workingDays)),
+      el('td',{class:'right'},money(r.perDay)), el('td',{class:'center'},String(r.leaveDays)),
+      el('td',{class:'right'},money(r.deductions)), el('td',{class:'right'},money(r.phoneRecharge)),
+      el('td',{class:'right',style:'font-weight:700'},money(r.netSalary))));
+  });
+  t.append(tb);
+  return el('div',{class:'table-wrap'}, t);
+}
+function leaveBarChart(r){
+  const max=Math.max(1,...r.employees.map(e=>e.total));
+  const wrap=el('div',{class:'card'});
+  const bars=el('div',{class:'bars'});
+  r.employees.forEach(emp=>{
+    const track=el('div',{class:'bar-track'});
+    r.leaveTypes.forEach(ty=>{
+      const v=emp.byType[ty.code]||0; if(!v)return;
+      const seg=el('div',{class:'bar-seg',style:`width:${v/max*100}%;background:${ty.color}`,title:`${ty.code}: ${v}`}, v>=1?String(v):'');
+      track.append(seg);
+    });
+    bars.append(el('div',{class:'bar-row'}, el('div',{class:'tiny',style:'font-weight:600'}, emp.name+` (${emp.total})`), track));
+  });
+  wrap.append(bars);
+  wrap.append(el('div',{class:'pill-list',style:'margin-top:14px'}, ...r.leaveTypes.map(ty=>
+    el('span',{class:'tiny',style:'display:inline-flex;align-items:center;gap:5px'},
+      el('span',{class:'dot',style:`background:${ty.color}`}), ty.code))));
+  return wrap;
+}
+
+//──────────────────────────────────────────────────────────────────────────
+// PAGE: Settings
+//──────────────────────────────────────────────────────────────────────────
+async function renderSettings(main){
+  state.holidays = await get('/holidays');
+  main.innerHTML='';
+  main.append(el('div',{class:'page-head'}, el('h1',{},'Settings')));
+
+  // holidays
+  main.append(el('div',{class:'section-title'},'Company holidays'));
+  const hcard=el('div',{class:'card'});
+  const list=el('div',{class:'pill-list'});
+  function drawH(){
+    list.innerHTML='';
+    if(!state.holidays.length) list.append(el('span',{class:'muted tiny'},'No holidays yet.'));
+    state.holidays.forEach(h=>{
+      const rm=el('button',{},'×');
+      rm.addEventListener('click',async()=>{ if(await confirmDialog(`Remove holiday "${h.name}"?`)){ await del('/holidays/'+h.id); state.holidays=state.holidays.filter(x=>x.id!==h.id); drawH(); toast('Holiday removed'); }});
+      list.append(el('span',{class:'pill'}, `${dDisp(h.date)} · ${h.name}`, rm));
+    });
+  }
+  const hd=el('input',{type:'date',value:TODAY_ISO,style:'max-width:170px'});
+  const hn=el('input',{type:'text',placeholder:'Holiday name'});
+  const hadd=el('button',{class:'btn sm'},'Add');
+  hadd.addEventListener('click',async()=>{ if(!hn.value.trim()){toast('Enter a name','error');return;}
+    const h=await post('/holidays',{date:hd.value,name:hn.value.trim()}); state.holidays.push(h); hn.value=''; drawH(); toast('Holiday added'); });
+  hcard.append(list, el('div',{class:'att-extra',style:'margin-top:14px'},
+    field('Date',hd), field('Name',hn), el('div',{style:'align-self:flex-end'},hadd)));
+  main.append(hcard); drawH();
+
+  // shift timings
+  main.append(el('div',{class:'section-title'},'Shift timings'));
+  const s=state.settings.shifts; const f={};
+  const shiftCard=el('div',{class:'card'});
+  ['morning','afternoon','full'].forEach(k=>{
+    f[k]={};
+    shiftCard.append(el('div',{class:'att-extra',style:'margin-bottom:6px'},
+      el('div',{style:'min-width:90px;font-weight:600;align-self:flex-end;padding-bottom:8px'}, s[k].label),
+      field('Start', f[k].start=el('input',{type:'time',value:s[k].start})),
+      field('End', f[k].end=el('input',{type:'time',value:s[k].end}))));
+  });
+  const ssave=el('button',{class:'btn sm'},'Save timings');
+  ssave.addEventListener('click',async()=>{
+    const shifts={}; ['morning','afternoon','full'].forEach(k=>shifts[k]={...s[k],start:f[k].start.value,end:f[k].end.value});
+    state.settings=await put('/settings',{shifts}); toast('Shift timings saved');
+  });
+  shiftCard.append(el('div',{style:'margin-top:10px'},ssave));
+  main.append(shiftCard);
+
+  // employees link
+  main.append(el('div',{class:'section-title'},'Employees'));
+  const link=el('button',{class:'btn secondary'},'Manage employees →');
+  link.addEventListener('click',()=>navigate('employees'));
+  main.append(el('div',{class:'card'}, link));
+}
+
+//──────────────────────────────────────────────────────────────────────────
+// Small form helpers
+//──────────────────────────────────────────────────────────────────────────
+function field(label, control){ return el('div',{class:'field'}, el('label',{},label), control); }
+function select(options, value){
+  const s=el('select',{});
+  options.forEach(([v,l])=>{ const o=el('option',{value:v},l); if(String(v)===String(value))o.selected=true; s.append(o); });
+  return s;
+}
+
+window.App = { quickActions };
+boot();
+</script>
+</body>
+</html>
