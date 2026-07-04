@@ -1,0 +1,24 @@
+<!-- @dsCard group="Foundations" -->
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Urvar HR — Typography</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5F3EE;--surface:#fff;--border:#E2DDD4;--text:#1A1814;--text2:#6B6560;--green-dark:#1B3A4B;
+  --font:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding:24px;font-size:15px;line-height:1.45}
+h1{font-size:18px;margin-bottom:4px}.sub{color:var(--text2);font-size:13px;margin-bottom:20px}
+.row{display:flex;align-items:baseline;gap:18px;padding:12px 0;border-bottom:1px solid var(--border)}
+.row .meta{color:var(--text2);font-size:12px;min-width:170px}
+</style></head><body>
+<h1>Typography</h1>
+<div class="sub">DM Sans everywhere (system fallback). Base 15px on desktop; form controls never below 16px on mobile (prevents iOS zoom). Numbers use tabular Indian-format grouping: ₹1,50,000.</div>
+<div class="row"><span class="meta">Page title · 23px/700 (20px mobile)</span><span style="font-size:23px;font-weight:700">Attendance</span></div>
+<div class="row"><span class="meta">Stat value · 30px/700 (22px mobile)</span><span style="font-size:30px;font-weight:700;color:var(--green-dark)">₹6,923</span></div>
+<div class="row"><span class="meta">Section title · 15px/700</span><span style="font-size:15px;font-weight:700">Salary calculator</span></div>
+<div class="row"><span class="meta">Body · 15px/400</span><span>Work in month X is paid by the 7th of month X+1.</span></div>
+<div class="row"><span class="meta">Secondary · 14px --text2</span><span style="font-size:14px;color:var(--text2)">04 Jul 2026 · Saturday</span></div>
+<div class="row"><span class="meta">Label · 12px/600 --text2</span><span style="font-size:12px;font-weight:600;color:var(--text2)">WORK MONTH</span></div>
+<div class="row"><span class="meta">Tiny · 12.5px</span><span style="font-size:12.5px;color:var(--text2)">Prorated · 19/31 days</span></div>
+</body></html>

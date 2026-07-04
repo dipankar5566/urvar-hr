@@ -1,0 +1,25 @@
+<!-- @dsCard group="Feedback" -->
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Urvar HR — Toasts</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{--green-mid:#2D6A4F;--red:#A4262C;--text2:#6B6560;
+  --font:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --shadow:0 1px 3px rgba(26,24,20,.06),0 4px 12px rgba(26,24,20,.04)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:#F5F3EE;color:#1A1814;padding:24px;font-size:15px;max-width:420px}
+h1{font-size:18px;margin-bottom:4px}.sub{color:var(--text2);font-size:13px;margin-bottom:20px}
+.toast{padding:12px 16px;border-radius:11px;color:#fff;font-weight:600;box-shadow:var(--shadow);
+  display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:10px}
+.toast.success{background:var(--green-mid)}
+.toast.error{background:var(--red)}
+.toast .act{color:#fff;font-weight:800;text-decoration:underline;text-underline-offset:3px;letter-spacing:.5px;
+  border:none;background:none;cursor:pointer;font-family:inherit;font-size:inherit}
+</style></head><body>
+<h1>Toasts</h1>
+<div class="sub">Bottom-centered, auto-dismiss at 2.5s — or 5s when they carry an action. The Undo action is the safety net for instant-save marking: it restores the previous stored mark, or deletes the record if the day was computed/unmarked.</div>
+<div class="toast success"><span>Poltu Dolui: Full day</span><button class="act">UNDO</button></div>
+<div class="toast success"><span>Payment recorded</span></div>
+<div class="toast error"><span>Save failed: you appear to be offline — not saved</span></div>
+</body></html>

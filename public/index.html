@@ -62,10 +62,12 @@ h1,h2,h3{line-height:1.25}
 .nav-item .ico{font-size:18px;width:22px;text-align:center}
 .nav-item:hover{background:var(--surface2);color:var(--text)}
 .nav-item.active{background:var(--green-dark);color:#fff}
-.main{grid-area:main;padding:24px 28px 60px;max-width:1180px;width:100%}
+.main{grid-area:main;padding:24px 28px 60px;max-width:1180px;width:100%;min-width:0}
+.topbar,.sidebar{min-width:0}
 .page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
 .page-head h1{font-size:23px;font-weight:700}
 .page-head .sub{color:var(--text2);font-size:14px;margin-top:2px}
+.head-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 
 /* cards & grid */
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
@@ -119,13 +121,13 @@ h1,h2,h3{line-height:1.25}
 .sbtn.on.holiday{background:var(--green-mid);border-color:var(--green-mid)}
 .att-row{padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);margin-bottom:12px}
 .att-row.off{opacity:.72}
-.att-row.dirty{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber);opacity:1}
-.att-row.dirty .emp-name::after{content:' · unsaved';color:var(--amber);font-size:12px;font-weight:600}
+.att-row.saving{opacity:.6;pointer-events:none}
 .att-extra{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:center}
 .field{display:flex;flex-direction:column;gap:4px}
 .field label{font-size:12px;font-weight:600;color:var(--text2)}
-input[type=text],input[type=number],input[type=date],select,textarea{
-  background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:9px 11px;width:100%;outline:none}
+input[type=text],input[type=number],input[type=date],input[type=month],input[type=time],select,textarea{
+  background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 12px;width:100%;outline:none;
+  font-size:16px;min-height:44px} /* 16px stops iOS focus auto-zoom; 44px = Apple touch-target minimum */
 input:focus,select:focus,textarea:focus{border-color:var(--green-mid)}
 textarea{resize:vertical;min-height:38px}
 
@@ -143,10 +145,17 @@ tr:last-child td{border-bottom:none}
 .filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;align-items:flex-end}
 .filters .field{min-width:140px}
 
-/* date nav */
-.datenav{display:flex;align-items:center;gap:8px}
-.datenav button{width:38px;height:38px;border:1px solid var(--border);border-radius:9px;background:var(--surface);font-size:17px}
-.datenav input{width:auto}
+/* week strip (attendance) */
+.weekstrip{display:flex;gap:6px;align-items:stretch;margin-bottom:14px}
+.weekstrip .wknav{flex:0 0 34px;border:1px solid var(--border);border-radius:12px;background:var(--surface);font-size:17px;color:var(--text2)}
+.wday{flex:1;min-width:0;min-height:56px;border:1px solid var(--border);border-radius:12px;background:var(--surface);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:600;padding:6px 0}
+.wday .dn{font-size:10.5px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px}
+.wday .dd{font-size:16px}
+.wday.today .dd{color:var(--green-mid)}
+.wday.sel{background:var(--green-dark);color:#fff;border-color:var(--green-dark)}
+.wday.sel .dn,.wday.sel.today .dd{color:rgba(255,255,255,.8)}
+.wday.future{opacity:.55}
 
 /* report grid */
 .rgrid td,.rgrid th{padding:6px 4px;text-align:center;font-size:11.5px;border:1px solid var(--border)}
@@ -173,9 +182,12 @@ tr:last-child td{border-bottom:none}
 /* toast */
 .toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:200;display:flex;flex-direction:column;gap:8px;
   width:min(420px,92vw)}
-.toast{padding:12px 16px;border-radius:11px;color:#fff;font-weight:600;box-shadow:var(--shadow);animation:pop .2s ease}
+.toast{padding:12px 16px;border-radius:11px;color:#fff;font-weight:600;box-shadow:var(--shadow);animation:pop .2s ease;
+  display:flex;align-items:center;justify-content:space-between;gap:14px}
 .toast.success{background:var(--green-mid)}
 .toast.error{background:var(--red)}
+.toast .act{color:#fff;font-weight:800;text-decoration:underline;text-underline-offset:3px;letter-spacing:.5px;
+  padding:6px 8px;margin:-6px -8px;flex-shrink:0}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* modal */
@@ -199,29 +211,70 @@ tr:last-child td{border-bottom:none}
 .offline{display:none;background:#7a3a12;color:#fff;text-align:center;padding:6px;font-size:13px;font-weight:600}
 .offline.show{display:block}
 
-/* sticky save bar (attendance) */
-.savebar{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:60;display:none;align-items:center;gap:14px;
-  background:var(--green-dark);color:#fff;padding:9px 10px 9px 18px;border-radius:999px;font-weight:600;font-size:14px;
-  box-shadow:0 8px 28px rgba(0,0,0,.3);white-space:nowrap}
-.savebar.show{display:flex}
-.savebar .btn{background:#fff;color:var(--green-dark)}
+/* More sheet (mobile nav overflow) */
+.more-list{display:flex;flex-direction:column;gap:6px}
+.more-item{display:flex;align-items:center;gap:14px;padding:14px 12px;border-radius:12px;font-weight:600;font-size:16px;
+  text-align:left;width:100%;text-decoration:none;color:var(--text)}
+.more-item:hover{background:var(--surface2)}
+.more-item .ico{font-size:20px;width:26px;text-align:center}
 
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
 @media (max-width:820px){
   .app{grid-template-columns:1fr;grid-template-areas:"top" "main"}
   .sidebar{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;display:flex;justify-content:space-around;
-    padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-right:none;border-top:1px solid var(--border);z-index:40}
-  .nav-item{flex-direction:column;gap:2px;padding:7px 6px;font-size:10.5px;border-radius:9px;margin:0;flex:1;text-align:center;min-height:44px}
-  .nav-item .ico{font-size:19px;width:auto}
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-right:none;border-top:1px solid var(--border);z-index:40}
+  .nav-item{flex-direction:column;gap:3px;padding:8px 4px;font-size:11px;border-radius:11px;margin:0;flex:1;text-align:center;min-height:52px;justify-content:center}
+  .nav-item .ico{font-size:21px;width:auto}
   .nav-item span.lbl{display:block}
-  .main{padding:16px 14px calc(96px + env(safe-area-inset-bottom))}
-  .sbtn{min-height:44px;padding:10px 14px}
-  .datenav button{width:44px;height:44px}
-  .savebar{bottom:calc(74px + env(safe-area-inset-bottom))}
+  .main{padding:16px 14px calc(100px + env(safe-area-inset-bottom))}
   .topbar{padding:10px 14px}
+  .topbar a[href="/logout"]{display:none} /* lives in the More sheet on mobile */
   .brand{font-size:16px}
   .today-chip{display:none}
   .row2{grid-template-columns:1fr}
   .page-head h1{font-size:20px}
+  .head-tools{width:100%;min-width:0}
+  .head-tools input[type=date]{flex:1;min-width:0;max-width:170px}
+  .filters .field{flex:1 1 40%;min-width:0}
+
+  /* touch ergonomics */
+  .btn{min-height:44px}
+  .sbtn{min-height:44px;padding:10px 14px}
+  .statusrow{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+  .sbtn{white-space:nowrap;flex-shrink:0}
+
+  /* KPI stats: 2-up compact grid */
+  .stats{grid-template-columns:1fr 1fr;gap:10px}
+  .stat .value{font-size:22px}
+  .stat.sm .value{font-size:16px}
+  .card{padding:15px}
+  .emp-cards{grid-template-columns:1fr}
+
+  /* modals become slide-up bottom sheets */
+  .overlay{align-items:flex-end;padding:0}
+  .modal{width:100%;max-width:100%;border-radius:20px 20px 0 0;max-height:88dvh;animation:sheetUp .25s ease;
+    padding-bottom:env(safe-area-inset-bottom)}
+  .modal::before{content:'';display:block;width:42px;height:4px;border-radius:2px;background:var(--border);margin:10px auto 0}
+  .modal-head{padding-top:10px;border-bottom:none;padding-bottom:4px}
+  .modal-foot{flex-direction:column-reverse;gap:8px}
+  .modal-foot .btn{width:100%;justify-content:center}
+
+  /* wide tables render as stacked cards */
+  .table-wrap.cardwrap{border:none;background:transparent;overflow:visible;box-shadow:none}
+  .cardify thead{display:none}
+  .cardify,.cardify tbody,.cardify tr,.cardify td{display:block;width:100%}
+  .cardify tr{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:10px;
+    padding:5px 14px;box-shadow:var(--shadow)}
+  .cardify td{border-bottom:1px solid var(--surface2);padding:8px 0;white-space:normal;
+    display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:right}
+  .cardify tr td:last-child{border-bottom:none}
+  .cardify td::before{content:attr(data-label);font-size:12px;font-weight:600;color:var(--text2);flex-shrink:0;text-align:left}
+  .cardify td:not([data-label]){justify-content:flex-end}
+  .cardify td input{max-width:140px}
+
+  /* month grid: bigger cells, momentum scroll */
+  .rgrid td,.rgrid th{padding:8px 5px;font-size:12px;min-width:26px}
+  .table-wrap{-webkit-overflow-scrolling:touch}
 }
 </style>
 </head>
@@ -251,7 +304,7 @@ const TODAY_ISO = iso(TODAY);
 
 const state = {
   page:'overview', settings:null, employees:[], leaves:[], holidays:[],
-  attDate:TODAY_ISO, attDraft:{}, attView:'list',
+  attDate:TODAY_ISO, attView:'list',
   salaryMonth:TODAY_ISO.slice(0,7),
 };
 
@@ -264,6 +317,9 @@ const NAV = [
   {id:'reports',   ico:'📈', label:'Reports'},
   {id:'settings',  ico:'⚙',  label:'Settings'},
 ];
+// Mobile tab bar shows only the daily-use pages; the rest live in the More sheet.
+const NAV_PRIMARY = ['overview','attendance','payments','leaves'];
+const mobileMQ = window.matchMedia('(max-width:820px)');
 
 const $ = sel => document.querySelector(sel);
 const el = (tag,attrs={},...kids)=>{const e=document.createElement(tag);
@@ -308,10 +364,15 @@ function setOffline(on){ $('#offline').classList.toggle('show', on); }
 //──────────────────────────────────────────────────────────────────────────
 // Toast & modal & confirm
 //──────────────────────────────────────────────────────────────────────────
-function toast(msg, type='success'){
-  const t = el('div',{class:'toast '+type}, msg);
+function toast(msg, type='success', action){
+  const t = el('div',{class:'toast '+type}, el('span',{},msg));
+  if(action){
+    const b=el('button',{class:'act'},action.label);
+    b.addEventListener('click',()=>{ t.remove(); action.fn(); });
+    t.append(b);
+  }
   $('#toasts').append(t);
-  setTimeout(()=>{t.style.opacity='0';t.style.transition='.3s';setTimeout(()=>t.remove(),300);}, 2500);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='.3s';setTimeout(()=>t.remove(),300);}, action?5000:2500);
 }
 function closeModal(){ $('#modalRoot').innerHTML=''; }
 function modal({title, body, footer}){
@@ -470,20 +531,33 @@ async function boot(){
 }
 function renderNav(){
   const nav=$('#sidebar'); nav.innerHTML='';
-  NAV.forEach(n=>{
+  const items = mobileMQ.matches ? NAV_PRIMARY.map(id=>NAV.find(n=>n.id===id)) : NAV;
+  items.forEach(n=>{
     const b=el('button',{class:'nav-item'+(state.page===n.id?' active':'')},
       el('span',{class:'ico'},n.ico), el('span',{class:'lbl'},n.label));
     b.addEventListener('click',()=>navigate(n.id));
     nav.append(b);
   });
-}
-async function navigate(page){
-  // unsaved attendance guard
-  if(state.page==='attendance' && page!=='attendance' && hasDirtyDrafts()){
-    const go = await confirmDialog('You have unsaved attendance changes. Leave without saving?', {danger:false, okText:'Leave'});
-    if(!go) return;
-    state.attDraft={};
+  if(mobileMQ.matches){
+    const moreActive = !NAV_PRIMARY.includes(state.page);
+    const b=el('button',{class:'nav-item'+(moreActive?' active':'')},
+      el('span',{class:'ico'},'☰'), el('span',{class:'lbl'},'More'));
+    b.addEventListener('click',moreSheet);
+    nav.append(b);
   }
+}
+function moreSheet(){
+  const body=el('div',{class:'more-list'},
+    ...NAV.filter(n=>!NAV_PRIMARY.includes(n.id)).map(n=>{
+      const b=el('button',{class:'more-item'}, el('span',{class:'ico'},n.ico), n.label);
+      b.addEventListener('click',()=>{closeModal();navigate(n.id);});
+      return b;
+    }),
+    el('a',{class:'more-item',href:'/logout'}, el('span',{class:'ico'},'👋'), 'Log out'));
+  modal({title:'More', body});
+}
+mobileMQ.addEventListener('change', renderNav);
+async function navigate(page){
   state.page=page; renderNav();
   const main=$('#main'); main.innerHTML='<div class="empty-state">Loading…</div>';
   try{
@@ -497,10 +571,6 @@ async function navigate(page){
     window.scrollTo(0,0);
   }catch(e){ main.innerHTML=`<div class="empty-state">⚠ ${esc(e.message)}</div>`; }
 }
-function hasDirtyDrafts(){ return Object.values(state.attDraft).some(d=>d&&d.dirty); }
-window.addEventListener('beforeunload', e=>{
-  if(state.page==='attendance' && hasDirtyDrafts()){ e.preventDefault(); e.returnValue=''; }
-});
 
 function quickActions(){
   const body=el('div',{class:'pill-list'},
@@ -621,10 +691,22 @@ async function renderOverview(main){
         const on = eff.status===st && (st!=='present'||eff.shift===sh);
         const b=el('button',{class:'sbtn'+(on?' on'+(st==='absent'?' absent':''):''),'aria-pressed':on?'true':'false'},lbl);
         b.addEventListener('click', async()=>{
+          if(on && eff.source==='marked') return;
+          const prior = eff.source==='marked'
+            ? {status:eff.status, shift:eff.shift||null, leaveType:eff.leaveType||null, notes:eff.notes||''} : null;
           try{
-            await post('/attendance',{employeeId:e.id,date:TODAY_ISO,status:st,shift:sh,leaveType:null});
+            const rec=await post('/attendance',{employeeId:e.id,date:TODAY_ISO,status:st,shift:sh,leaveType:null});
             todayMarks = await get('/attendance?date='+TODAY_ISO);
-            toast(e.name+' marked'); drawTodayCards();
+            drawTodayCards();
+            toast(`${e.name}: ${MARK_LABEL({status:st,shift:sh})}`,'success',{label:'UNDO',fn:async()=>{
+              try{
+                if(prior) await post('/attendance',{employeeId:e.id,date:TODAY_ISO,...prior});
+                else await del('/attendance/'+rec.id);
+                todayMarks = await get('/attendance?date='+TODAY_ISO);
+                if(state.page==='overview') drawTodayCards();
+                toast('Undone');
+              }catch(err){ toast(err.message,'error'); }
+            }});
           }catch(err){ toast('Save failed: '+(navigator.onLine?err.message:'you appear to be offline'),'error'); }
         });
         quick.append(b);
@@ -697,25 +779,19 @@ async function renderAttendance(main){
   const [marks, leaves, holidays] = await Promise.all([
     get('/attendance?date='+state.attDate), get('/leaves'), get('/holidays')]);
   state.leaves=leaves; state.holidays=holidays;
-  state.attDraft = {};
   main.innerHTML='';
   const head=el('div',{class:'page-head'});
-  head.append(el('div',{}, el('h1',{},'Attendance'), el('div',{class:'sub'}, weekday(state.attDate))));
-  const right=el('div',{style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap'});
-  // date nav
-  const nav=el('div',{class:'datenav'});
-  const prev=el('button',{},'‹'), next=el('button',{},'›');
-  const dInput=el('input',{type:'date',value:state.attDate});
-  prev.addEventListener('click',()=>shiftDay(-1));
-  next.addEventListener('click',()=>shiftDay(1));
+  head.append(el('div',{}, el('h1',{},'Attendance'),
+    el('div',{class:'sub'}, dDisp(state.attDate)+' · '+weekday(state.attDate))));
+  const right=el('div',{class:'head-tools'});
+  const dInput=el('input',{type:'date',value:state.attDate,style:'width:auto'});
   dInput.addEventListener('change',e=>{state.attDate=e.target.value;navigate('attendance');});
-  nav.append(prev,dInput,next);
-  right.append(nav);
+  right.append(dInput);
   const todayBtn=el('button',{class:'btn secondary'},'Today');
   if(state.attDate===TODAY_ISO) todayBtn.disabled=true;
   todayBtn.addEventListener('click',()=>{state.attDate=TODAY_ISO;navigate('attendance');});
   right.append(todayBtn);
-  const toggle=el('button',{class:'btn secondary'}, state.attView==='list'?'📅 Month view':'☰ List view');
+  const toggle=el('button',{class:'btn secondary'}, state.attView==='list'?'📅 Month':'☰ List');
   toggle.addEventListener('click',()=>{state.attView=state.attView==='list'?'month':'list';navigate('attendance');});
   right.append(toggle);
   head.append(right);
@@ -723,128 +799,154 @@ async function renderAttendance(main){
 
   if(state.attView==='month'){ await renderAttendanceMonth(main); return; }
 
+  main.append(weekStrip());
+
   if(state.attDate>TODAY_ISO){
     main.append(el('div',{class:'alert'}, el('span',{class:'ico'},'⚠'),
       el('div',{}, el('strong',{},'Future date'), ` — ${dDisp(state.attDate)} hasn't happened yet. Marks saved here apply to that day.`)));
   }
 
-  state.employees.forEach(e=>{
-    const eff=effectiveStatus(e,state.attDate,marks);
-    state.attDraft[e.id]={status:eff.status, shift:eff.shift||null, leaveType:eff.leaveType||null,
-      notes:eff.notes||'', id:eff.id||null, auto:(eff.source!=='marked'), dirty:false};
-    main.append(attRow(e, eff));
-  });
-
-  // sticky save bar — appears only while there are unsaved rows
-  const saveAll=el('button',{class:'btn sm'},'💾 Save all');
-  saveAll.addEventListener('click',()=>saveAllAttendance());
-  main.append(el('div',{class:'savebar',id:'saveBar'}, el('span',{id:'saveBarCount'},''), saveAll));
+  state.employees.forEach(e=> main.append(attRow(e, effectiveStatus(e,state.attDate,marks))));
 }
-function updateSaveBar(){
-  const bar=$('#saveBar'); if(!bar) return;
-  const n=Object.values(state.attDraft).filter(d=>d&&d.dirty).length;
-  bar.classList.toggle('show', n>0);
-  const c=$('#saveBarCount'); if(c) c.textContent=n+' unsaved change'+(n===1?'':'s');
+// Mon–Sun pills for the week containing the selected date; ‹ › move whole weeks.
+function weekStrip(){
+  const sel=new Date(state.attDate+'T00:00:00');
+  const start=new Date(sel); start.setDate(sel.getDate()-((sel.getDay()+6)%7));
+  const jump=days=>{ const d=new Date(state.attDate+'T00:00:00'); d.setDate(d.getDate()+days); state.attDate=iso(d); navigate('attendance'); };
+  const back=el('button',{class:'wknav'},'‹'), fwd=el('button',{class:'wknav'},'›');
+  back.addEventListener('click',()=>jump(-7));
+  fwd.addEventListener('click',()=>jump(7));
+  const strip=el('div',{class:'weekstrip'}, back);
+  for(let i=0;i<7;i++){
+    const d=new Date(start); d.setDate(start.getDate()+i);
+    const ds=iso(d);
+    const pill=el('button',{class:'wday'+(ds===state.attDate?' sel':'')+(ds===TODAY_ISO?' today':'')+(ds>TODAY_ISO?' future':'')},
+      el('span',{class:'dn'}, d.toLocaleDateString('en-US',{weekday:'short'})),
+      el('span',{class:'dd'}, String(d.getDate())));
+    pill.addEventListener('click',()=>{ if(ds!==state.attDate){ state.attDate=ds; navigate('attendance'); } });
+    strip.append(pill);
+  }
+  strip.append(fwd);
+  return strip;
 }
-function shiftDay(n){ const d=new Date(state.attDate+'T00:00:00'); d.setDate(d.getDate()+n); state.attDate=iso(d); navigate('attendance'); }
 
+// One employee's row for the selected day. Tapping a chip saves IMMEDIATELY (optimistic,
+// with an Undo action in the toast that restores the previous stored mark — or deletes the
+// record if the day was previously computed/unmarked).
 function attRow(emp, eff){
-  const d=state.attDraft[emp.id];
   const row=el('div',{class:'att-row'+((eff.source==='auto'||eff.source==='holiday')?' off':'')});
+  row.dataset.emp=emp.id;
   const top=el('div',{class:'emp-head'},
     el('div',{class:'avatar'},initials(emp.name)),
-    el('div',{}, el('div',{class:'emp-name'},emp.name), el('div',{class:'emp-role'},emp.role)));
-  const autoBadge = eff.source==='holiday' ? el('span',{class:'badge'},'🔴 Holiday'+(eff.name?': '+eff.name:''))
-    : eff.source==='auto' ? el('span',{class:'badge'},'Weekly Off') : null;
-  if(autoBadge){ top.append(el('div',{style:'flex:1'})); top.append(autoBadge); }
+    el('div',{style:'flex:1;min-width:0'},
+      el('div',{class:'emp-name'},emp.name),
+      el('div',{class:'emp-role'}, statusText(eff)+(eff.notes?' · 📝 '+eff.notes:''))),
+    el('span',{class:'dot '+eff.status}));
   row.append(top);
+  const autoBadge = eff.source==='holiday' ? el('span',{class:'badge'},'🔴 Holiday'+(eff.name?': '+eff.name:''))
+    : eff.source==='auto' ? el('span',{class:'badge'},'Weekly Off')
+    : eff.source==='leave' ? el('span',{class:'badge'},'🏖 From Leave Tracker') : null;
+
+  // Previous stored state, for Undo (null when the day was computed/unmarked).
+  const prior = eff.source==='marked'
+    ? {status:eff.status, shift:eff.shift||null, leaveType:eff.leaveType||null, notes:eff.notes||''} : null;
 
   const opts=[['✅ Full','present','full'],['☀ Morning','present','morning'],['🌙 Afternoon','present','afternoon'],
     ['🚫 Absent','absent',null],['🏖 Leave','on_leave',null],['🔴 Holiday','holiday',null]];
   const sr=el('div',{class:'statusrow'});
-  const extra=el('div',{class:'att-extra'});
-  const markDirty=()=>{ d.dirty=true; row.classList.add('dirty'); updateSaveBar(); };
-  function paint(){
-    row.classList.toggle('dirty', !!d.dirty);
-    if(!d.auto) row.classList.remove('off');
-    sr.querySelectorAll('.sbtn').forEach(b=>{
-      const st=b.dataset.st, sh=b.dataset.sh||null;
-      const on = d.status===st && (st!=='present'|| (d.shift||'full')===(sh||'full'));
-      b.className='sbtn'+(on?(' on'+(st==='on_leave'?' leave':st==='absent'?' absent':st==='holiday'?' holiday':'')):'');
-      b.setAttribute('aria-pressed', on?'true':'false');
-    });
-    extra.innerHTML='';
-    if(d.status==='on_leave'){
-      const sel=el('select',{});
-      (state.settings.leaveTypes||[]).forEach(t=>sel.append(el('option',{value:t.code,...(d.leaveType===t.code?{selected:'selected'}:{})}, `${t.code} · ${t.name}`)));
-      if(!d.leaveType){ d.leaveType=(state.settings.leaveTypes[0]||{}).code; }
-      sel.value=d.leaveType;
-      sel.addEventListener('change',e=>{d.leaveType=e.target.value;markDirty();});
-      extra.append(el('div',{class:'field'}, el('label',{},'Leave type'), sel));
-    }
-    const notes=el('input',{type:'text',placeholder:'Notes (optional)',value:d.notes});
-    notes.addEventListener('input',e=>{d.notes=e.target.value;markDirty();});
-    extra.append(el('div',{class:'field',style:'flex:1;min-width:160px'}, el('label',{},'Notes'), notes));
-    const save=el('button',{class:'btn sm'},'Save');
-    save.addEventListener('click',()=>saveAttendance(emp.id));
-    extra.append(el('div',{style:'align-self:flex-end'}, save));
-    // Clear is only offered for a stored mark — it reverts the day to its computed default
-    // (covering leave / holiday / weekly-off / unmarked) by deleting the attendance record.
-    if(d.id){
-      const clear=el('button',{class:'btn sm ghost'},'Clear');
-      clear.addEventListener('click',async()=>{
-        if(await confirmDialog('Clear this mark? The day reverts to its default (leave / holiday / weekly-off / unmarked).',{okText:'Clear'})){
-          try{
-            await del('/attendance/'+d.id);
-            const marks=await get('/attendance?date='+state.attDate);
-            const eff2=effectiveStatus(emp,state.attDate,marks);
-            state.attDraft[emp.id]={status:eff2.status, shift:eff2.shift||null, leaveType:eff2.leaveType||null,
-              notes:eff2.notes||'', id:eff2.id||null, auto:(eff2.source!=='marked'), dirty:false};
-            row.replaceWith(attRow(emp, eff2));
-            updateSaveBar(); toast('Cleared');
-          }
-          catch(err){ toast(err.message,'error'); }
-        }
-      });
-      extra.append(el('div',{style:'align-self:flex-end'}, clear));
-    }
-  }
-  d._paint=paint;
   opts.forEach(([lbl,st,sh])=>{
-    const b=el('button',{class:'sbtn'}, lbl); b.dataset.st=st; if(sh)b.dataset.sh=sh;
-    b.addEventListener('click',()=>{ d.status=st; d.shift=sh; if(st!=='on_leave')d.leaveType=null; d.dirty=true; paint(); updateSaveBar(); });
+    const on = eff.status===st && (st!=='present' || (eff.shift||'full')===(sh||'full'));
+    const b=el('button',{class:'sbtn'+(on?(' on'+(st==='on_leave'?' leave':st==='absent'?' absent':st==='holiday'?' holiday':'')):''),
+      'aria-pressed':on?'true':'false'}, lbl);
+    b.addEventListener('click',()=>{
+      if(on && eff.source==='marked') return; // already stored as this — nothing to do
+      if(st==='on_leave') leaveTypeSheet(emp, prior);
+      else instantMark(emp, {status:st, shift:sh, leaveType:null, notes:prior?prior.notes:''}, prior);
+    });
     sr.append(b);
   });
-  row.append(sr, extra);
-  paint();
+  row.append(sr);
+
+  const tools=el('div',{class:'att-extra'});
+  if(autoBadge) tools.append(autoBadge);
+  if(eff.source==='marked'){
+    // Notes live behind a toggle to keep rows compact; saving notes re-posts the same status.
+    const notesBtn=el('button',{class:'btn sm ghost'},'📝 Notes');
+    const notesWrap=el('div',{class:'field',style:'flex:1;min-width:160px;display:none'});
+    const notes=el('input',{type:'text',placeholder:'Notes (optional)',value:eff.notes||''});
+    let savedNotes=eff.notes||'';
+    notes.addEventListener('change',async()=>{
+      if(notes.value===savedNotes) return;
+      try{
+        await post('/attendance',{employeeId:emp.id,date:state.attDate,status:eff.status,
+          shift:eff.shift||null,leaveType:eff.leaveType||null,notes:notes.value});
+        savedNotes=notes.value; toast('Notes saved');
+      }catch(err){ toast(err.message,'error'); }
+    });
+    notesWrap.append(el('label',{},'Notes'), notes);
+    notesBtn.addEventListener('click',()=>{
+      const show=notesWrap.style.display==='none';
+      notesWrap.style.display=show?'':'none';
+      if(show) notes.focus();
+    });
+    const clear=el('button',{class:'btn sm ghost'},'Clear');
+    clear.addEventListener('click',async()=>{
+      if(await confirmDialog('Clear this mark? The day reverts to its default (leave / holiday / weekly-off / unmarked).',{okText:'Clear'})){
+        try{ await del('/attendance/'+eff.id); await refreshAttRow(emp, state.attDate); toast('Cleared'); }
+        catch(err){ toast(err.message,'error'); }
+      }
+    });
+    tools.append(notesBtn, clear, notesWrap);
+  }
+  if(tools.childNodes.length) row.append(tools);
   return row;
 }
-async function saveAttendance(empId){
-  const d=state.attDraft[empId];
-  if(d.status==='unmarked'){ toast('Pick a status first','error'); return; }
-  if(d.auto && !d.dirty){ toast('Auto day (weekly-off/holiday/leave) — pick a status to override','error'); return; }
+const MARK_LABEL = p => p.status==='present'
+  ? (p.shift==='morning'?'Morning only':p.shift==='afternoon'?'Afternoon only':'Full day')
+  : p.status==='on_leave' ? (leaveTypeName(p.leaveType)||'Leave') : (STATUS_LABEL[p.status]||p.status);
+
+async function instantMark(emp, payload, prior){
+  const date=state.attDate;
+  const row=document.querySelector(`.att-row[data-emp="${emp.id}"]`);
+  if(row) row.classList.add('saving');
   try{
-    const rec=await post('/attendance',{employeeId:empId,date:state.attDate,status:d.status,shift:d.shift,leaveType:d.status==='on_leave'?d.leaveType:null,notes:d.notes});
-    d.dirty=false; d.auto=false; d.id=rec.id;
-    if(d._paint) d._paint();
-    updateSaveBar();
-    toast(empById(empId).name+' saved');
-  }catch(e){ toast('Save failed: '+(navigator.onLine?e.message:'you appear to be offline — not saved'),'error'); }
+    const rec=await post('/attendance',{employeeId:emp.id,date,...payload});
+    await refreshAttRow(emp, date);
+    toast(`${emp.name}: ${MARK_LABEL(payload)}`,'success',{label:'UNDO',fn:async()=>{
+      try{
+        if(prior) await post('/attendance',{employeeId:emp.id,date,...prior});
+        else await del('/attendance/'+rec.id);
+        await refreshAttRow(emp, date);
+        toast('Undone');
+      }catch(err){ toast(err.message,'error'); }
+    }});
+  }catch(e){
+    if(row) row.classList.remove('saving');
+    toast('Save failed: '+(navigator.onLine?e.message:'you appear to be offline — not saved'),'error');
+  }
 }
-async function saveAllAttendance(){
-  // Only persist rows the user actually changed. Untouched auto rows (weekly-off / holiday /
-  // leave-from-tracker) stay computed, never materialized into stored records.
-  const entries=Object.entries(state.attDraft).filter(([,d])=>d.dirty && d.status!=='unmarked');
-  if(!entries.length){ toast('No changes to save'); return; }
-  const records=entries.map(([id,d])=>({employeeId:id,status:d.status,shift:d.shift,
-    leaveType:d.status==='on_leave'?d.leaveType:null,notes:d.notes}));
-  try{
-    const saved=await post('/attendance/bulk',{date:state.attDate,records});
-    saved.forEach(rec=>{ const d=state.attDraft[rec.employeeId]; if(!d) return;
-      d.dirty=false; d.auto=false; d.id=rec.id; if(d._paint) d._paint(); });
-    updateSaveBar();
-    toast(saved.length+' record'+(saved.length===1?'':'s')+' saved');
-  }catch(e){ toast('Save failed: '+(navigator.onLine?e.message:'you appear to be offline — nothing saved'),'error'); }
+// Re-render a single employee's row in place (no full-page reload / scroll jump). No-op if
+// the user has meanwhile navigated away or changed the selected date.
+async function refreshAttRow(emp, date){
+  if(state.page!=='attendance' || state.attDate!==date) return;
+  const row=document.querySelector(`.att-row[data-emp="${emp.id}"]`);
+  if(!row) return;
+  const marks=await get('/attendance?date='+date);
+  row.replaceWith(attRow(emp, effectiveStatus(emp, date, marks)));
+}
+// Bottom sheet listing leave types — picking one saves the leave mark instantly.
+function leaveTypeSheet(emp, prior){
+  const body=el('div',{class:'more-list'},
+    ...(state.settings.leaveTypes||[]).map(t=>{
+      const b=el('button',{class:'more-item'},
+        el('span',{class:'lt-cell',style:`background:${t.color}`}, t.code), t.name);
+      b.addEventListener('click',()=>{
+        closeModal();
+        instantMark(emp, {status:'on_leave', shift:null, leaveType:t.code, notes:prior?prior.notes:''}, prior);
+      });
+      return b;
+    }));
+  modal({title:`${emp.name} — leave type`, body});
 }
 async function renderAttendanceMonth(main){
   const month=state.attDate.slice(0,7);
@@ -1005,7 +1107,7 @@ async function renderLeaves(main){
   draw();
 }
 function leavesTable(list, withActions){
-  const t=el('table',{});
+  const t=el('table',{class:'cardify'});
   const heads=['Employee','Start','End','Type','Days','Notes','Status'];
   if(withActions) heads.push('');
   t.append(el('thead',{}, el('tr',{}, ...heads.map(h=>el('th',{},h)))));
@@ -1015,11 +1117,11 @@ function leavesTable(list, withActions){
     const lt=leaveType(l.leaveType);
     const tr=el('tr',{});
     const fromAttendance=l.source==='attendance';
-    tr.append(el('td',{},e?e.name:l.employeeId),
-      el('td',{},dDisp(l.startDate)), el('td',{},dDisp(l.endDate)),
-      el('td',{}, el('span',{class:'lt-cell',style:`background:${lt?lt.color:'#eee'}`}, l.leaveType)),
-      el('td',{},String(l.days)), el('td',{},l.notes||'—'),
-      el('td',{}, fromAttendance ? el('span',{class:'tiny muted'},'via Attendance') : (l.status||'approved')));
+    tr.append(el('td',{'data-label':'Employee'},e?e.name:l.employeeId),
+      el('td',{'data-label':'Start'},dDisp(l.startDate)), el('td',{'data-label':'End'},dDisp(l.endDate)),
+      el('td',{'data-label':'Type'}, el('span',{class:'lt-cell',style:`background:${lt?lt.color:'#eee'}`}, l.leaveType)),
+      el('td',{'data-label':'Days'},String(l.days)), el('td',{'data-label':'Notes'},l.notes||'—'),
+      el('td',{'data-label':'Status'}, fromAttendance ? el('span',{class:'tiny muted'},'via Attendance') : (l.status||'approved')));
     if(withActions){
       const td=el('td',{});
       if(fromAttendance){
@@ -1038,7 +1140,7 @@ function leavesTable(list, withActions){
     tb.append(tr);
   });
   t.append(tb);
-  return el('div',{class:'table-wrap'}, t);
+  return el('div',{class:'table-wrap cardwrap'}, t);
 }
 function annualLeaveMatrix(year, list){
   list=list||state.leaves;
@@ -1115,22 +1217,22 @@ async function renderPayments(main){
   main.append(payments.length?paymentsTable([...payments].sort((a,b)=>(b.paidDate||'').localeCompare(a.paidDate||'')), true):el('div',{class:'card empty-state'},'No payments recorded.'));
 }
 function salaryCalcTable(rep, payments){
-  const t=el('table',{});
+  const t=el('table',{class:'cardify'});
   t.append(el('thead',{}, el('tr',{}, ...['Employee','Basic','Unpaid days','Deductions','Phone recharge','Net','Status',''].map(h=>el('th',{},h)))));
   const tb=el('tbody',{});
   rep.rows.forEach(r=>{
     const paid = payments.find(p=>p.employeeId===r.employeeId && p.workMonth===rep.workMonth);
     const tr=el('tr',{});
-    const phone=el('input',{type:'number',value:r.phoneRecharge||0,style:'width:90px'});
-    const netCell=el('td',{class:'right'}, money(r.netSalary));
+    const phone=el('input',{type:'number',value:r.phoneRecharge||0,style:'width:110px'});
+    const netCell=el('td',{class:'right','data-label':'Net'}, money(r.netSalary));
     phone.addEventListener('input',()=>{ const net=r.grossSalary+Number(phone.value||0)-r.deductions; netCell.textContent=money(net); r._net=net; r._phone=Number(phone.value||0); });
     r._net=r.netSalary; r._phone=r.phoneRecharge||0;
-    const nameCell=el('td',{}, r.name);
+    const nameCell=el('td',{'data-label':'Employee'}, r.name);
     if(r.prorated) nameCell.append(el('div',{class:'tiny muted'}, r.employedDays? `Prorated · ${r.employedDays}/${r.monthDays} days`:'Not employed this month'));
-    tr.append(nameCell, el('td',{class:'right'},money(r.basicSalary)),
-      el('td',{class:'center'},String(r.leaveDays)), el('td',{class:'right'},money(r.deductions)),
-      el('td',{},phone), netCell,
-      el('td',{}, paid? el('span',{class:'badge'}, paid.paymentType==='full'?'Paid':'Partial · '+money(paid.balance)) : el('span',{class:'muted tiny'},'Unpaid')));
+    tr.append(nameCell, el('td',{class:'right','data-label':'Basic'},money(r.basicSalary)),
+      el('td',{class:'center','data-label':'Unpaid days'},String(r.leaveDays)), el('td',{class:'right','data-label':'Deductions'},money(r.deductions)),
+      el('td',{'data-label':'Phone recharge'},phone), netCell,
+      el('td',{'data-label':'Status'}, paid? el('span',{class:'badge'}, paid.paymentType==='full'?'Paid':'Partial · '+money(paid.balance)) : el('span',{class:'muted tiny'},'Unpaid')));
     const blocked = !!paid || r.employedDays===0;
     const rec=el('button',{class:'btn sm'+(blocked?' secondary':'')}, paid?'Recorded':'Record');
     if(blocked) rec.disabled=true;
@@ -1139,10 +1241,10 @@ function salaryCalcTable(rep, payments){
     tb.append(tr);
   });
   t.append(tb);
-  return el('div',{class:'table-wrap'}, t);
+  return el('div',{class:'table-wrap cardwrap'}, t);
 }
 function paymentsTable(list, withActions){
-  const t=el('table',{});
+  const t=el('table',{class:'cardify'});
   const heads=['Employee','Work month','Paid date','Amount','Type','Balance','Due date','Notes'];
   if(withActions) heads.push('');
   t.append(el('thead',{}, el('tr',{}, ...heads.map(h=>el('th',{},h)))));
@@ -1151,12 +1253,12 @@ function paymentsTable(list, withActions){
     const e=empById(p.employeeId);
     const overdue = p.balance>0 && p.dueDate && p.dueDate<TODAY_ISO;
     const tr=el('tr',{});
-    tr.append(el('td',{},e?e.name:p.employeeId), el('td',{},p.workMonth), el('td',{},dDisp(p.paidDate)),
-      el('td',{class:'right'},money(p.amountPaid)),
-      el('td',{}, el('span',{class:'badge'},p.paymentType)),
-      el('td',{class:'right'+(overdue?'':''),style:overdue?'color:var(--red);font-weight:700':''}, p.balance>0?money(p.balance):'—'),
-      el('td',{style:overdue?'color:var(--red);font-weight:600':''}, p.dueDate?dDisp(p.dueDate):'—'),
-      el('td',{},p.notes||'—'));
+    tr.append(el('td',{'data-label':'Employee'},e?e.name:p.employeeId), el('td',{'data-label':'Work month'},p.workMonth), el('td',{'data-label':'Paid date'},dDisp(p.paidDate)),
+      el('td',{class:'right','data-label':'Amount'},money(p.amountPaid)),
+      el('td',{'data-label':'Type'}, el('span',{class:'badge'},p.paymentType)),
+      el('td',{class:'right','data-label':'Balance',style:overdue?'color:var(--red);font-weight:700':''}, p.balance>0?money(p.balance):'—'),
+      el('td',{'data-label':'Due date',style:overdue?'color:var(--red);font-weight:600':''}, p.dueDate?dDisp(p.dueDate):'—'),
+      el('td',{'data-label':'Notes'},p.notes||'—'));
     if(withActions){
       const td=el('td',{});
       const ed=el('button',{class:'btn sm ghost'},'✎');
@@ -1168,7 +1270,7 @@ function paymentsTable(list, withActions){
     tb.append(tr);
   });
   t.append(tb);
-  return el('div',{class:'table-wrap'}, t);
+  return el('div',{class:'table-wrap cardwrap'}, t);
 }
 function paymentModal({employee, workMonth, calc}){
   const f={};
@@ -1286,20 +1388,20 @@ function reportGrid(rep, onDayClick){
   return el('div',{}, el('div',{class:'table-wrap'}, t), legend);
 }
 function salaryReportTable(srep){
-  const t=el('table',{});
+  const t=el('table',{class:'cardify'});
   t.append(el('thead',{}, el('tr',{}, ...['Employee','Basic','Working days','Per day','Unpaid days','Deductions','Phone','Net'].map(h=>el('th',{},h)))));
   const tb=el('tbody',{});
   srep.rows.forEach(r=>{
-    const nameCell=el('td',{}, r.name);
+    const nameCell=el('td',{'data-label':'Employee'}, r.name);
     if(r.prorated) nameCell.append(el('div',{class:'tiny muted'}, r.employedDays? `Prorated · ${r.employedDays}/${r.monthDays} days`:'Not employed this month'));
     tb.append(el('tr',{},
-      nameCell, el('td',{class:'right'},money(r.basicSalary)), el('td',{class:'center'},String(r.workingDays)),
-      el('td',{class:'right'},money(r.perDay)), el('td',{class:'center'},String(r.leaveDays)),
-      el('td',{class:'right'},money(r.deductions)), el('td',{class:'right'},money(r.phoneRecharge)),
-      el('td',{class:'right',style:'font-weight:700'},money(r.netSalary))));
+      nameCell, el('td',{class:'right','data-label':'Basic'},money(r.basicSalary)), el('td',{class:'center','data-label':'Working days'},String(r.workingDays)),
+      el('td',{class:'right','data-label':'Per day'},money(r.perDay)), el('td',{class:'center','data-label':'Unpaid days'},String(r.leaveDays)),
+      el('td',{class:'right','data-label':'Deductions'},money(r.deductions)), el('td',{class:'right','data-label':'Phone'},money(r.phoneRecharge)),
+      el('td',{class:'right','data-label':'Net',style:'font-weight:700'},money(r.netSalary))));
   });
   t.append(tb);
-  return el('div',{class:'table-wrap'}, t);
+  return el('div',{class:'table-wrap cardwrap'}, t);
 }
 function leaveBarChart(r){
   const max=Math.max(1,...r.employees.map(e=>e.total));

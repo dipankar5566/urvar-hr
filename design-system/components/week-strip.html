@@ -1,0 +1,39 @@
+<!-- @dsCard group="Attendance" -->
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Urvar HR — Week Strip</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5F3EE;--surface:#fff;--border:#E2DDD4;--text:#1A1814;--text2:#6B6560;
+  --green-dark:#1B3A4B;--green-mid:#2D6A4F;
+  --font:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding:24px;font-size:15px;max-width:420px}
+h1{font-size:18px;margin-bottom:4px}.sub{color:var(--text2);font-size:13px;margin-bottom:20px}
+.weekstrip{display:flex;gap:6px;align-items:stretch}
+.wknav{flex:0 0 34px;border:1px solid var(--border);border-radius:12px;background:var(--surface);font-size:17px;
+  color:var(--text2);cursor:pointer;font-family:inherit}
+.wday{flex:1;min-width:0;min-height:56px;border:1px solid var(--border);border-radius:12px;background:var(--surface);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:600;padding:6px 0;
+  cursor:pointer;font-family:inherit}
+.wday .dn{font-size:10.5px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px}
+.wday .dd{font-size:16px}
+.wday.today .dd{color:var(--green-mid)}
+.wday.sel{background:var(--green-dark);color:#fff;border-color:var(--green-dark)}
+.wday.sel .dn{color:rgba(255,255,255,.8)}
+.wday.future{opacity:.55}
+</style></head><body>
+<h1>Week strip</h1>
+<div class="sub">Mon–Sun of the selected week; ‹ › jump whole weeks. Selected day = solid dark green. Today's number is mid-green when unselected. Future days dim to 55% (still tappable — a warning banner appears on future dates).</div>
+<div class="weekstrip">
+  <button class="wknav">‹</button>
+  <button class="wday"><span class="dn">Mon</span><span class="dd">29</span></button>
+  <button class="wday"><span class="dn">Tue</span><span class="dd">30</span></button>
+  <button class="wday"><span class="dn">Wed</span><span class="dd">1</span></button>
+  <button class="wday"><span class="dn">Thu</span><span class="dd">2</span></button>
+  <button class="wday"><span class="dn">Fri</span><span class="dd">3</span></button>
+  <button class="wday sel today"><span class="dn">Sat</span><span class="dd">4</span></button>
+  <button class="wday future"><span class="dn">Sun</span><span class="dd">5</span></button>
+  <button class="wknav">›</button>
+</div>
+</body></html>
