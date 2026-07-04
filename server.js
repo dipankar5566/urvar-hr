@@ -149,9 +149,20 @@ const holidayOn   = (dateStr) => db.holidays.find((h) => h.date === dateStr) || 
 const leaveCovering = (empId, dateStr) =>
   db.leaves.find((l) => l.employeeId === empId && l.startDate <= dateStr && dateStr <= l.endDate) || null;
 
+// Index of stored attendance keyed by "employeeId|date". Build once per request and pass to
+// effectiveStatus/computeSalary so report endpoints stay O(days) instead of re-scanning the
+// whole attendance array for every employee × day.
+function attIndex() {
+  const idx = new Map();
+  for (const a of db.attendance) idx.set(`${a.employeeId}|${a.date}`, a);
+  return idx;
+}
+
 // Effective status for a day, factoring in stored marks, leaves, holidays and weekly off.
-function effectiveStatus(emp, dateStr) {
-  const stored = db.attendance.find((a) => a.employeeId === emp.id && a.date === dateStr);
+function effectiveStatus(emp, dateStr, idx = null) {
+  const stored = idx
+    ? idx.get(`${emp.id}|${dateStr}`)
+    : db.attendance.find((a) => a.employeeId === emp.id && a.date === dateStr);
   if (stored) return { ...stored, source: 'marked' };
   const lv = leaveCovering(emp.id, dateStr);
   if (lv) return { status: 'on_leave', shift: null, leaveType: lv.leaveType, source: 'leave' };
@@ -173,7 +184,7 @@ function unpaidWeight(eff) {
   return 0;
 }
 
-function computeSalary(emp, monthStr, phoneRecharge = 0) {
+function computeSalary(emp, monthStr, phoneRecharge = 0, idx = null) {
   const monthStart = parseISO(`${monthStr}-01`);
   const totalDays = getDaysInMonth(monthStart);
   const allDays = eachDayOfInterval({ start: monthStart, end: endOfMonth(monthStart) });
@@ -188,6 +199,7 @@ function computeSalary(emp, monthStr, phoneRecharge = 0) {
   let leaveDays = 0;
   let workingDays = 0;
   let employedDays = 0;
+  const index = idx || attIndex();
   for (const d of allDays) {
     const ds = format(d, 'yyyy-MM-dd');
     if (join && ds < join) continue; // not yet hired — not employed, not a working day, no pay
@@ -195,7 +207,7 @@ function computeSalary(emp, monthStr, phoneRecharge = 0) {
     const isOff = emp.weeklyOff && format(d, 'EEEE') === emp.weeklyOff;
     const isHol = db.holidays.some((h) => h.date === ds);
     if (!isOff && !isHol) workingDays++;
-    leaveDays += unpaidWeight(effectiveStatus(emp, ds));
+    leaveDays += unpaidWeight(effectiveStatus(emp, ds, index));
   }
   leaveDays = Math.round(leaveDays * 100) / 100;
   const deductions = Math.round(leaveDays * perDay);
@@ -310,11 +322,12 @@ const wrap = (fn) => async (req, res) => {
 
 // ── Attendance ─────────────────────────────────────────────────────────────
 app.get('/api/attendance', wrap(async (req, res) => {
-  const { date, employeeId, month } = req.query;
+  const { date, employeeId, month, status } = req.query;
   let records = db.attendance;
   if (date) records = records.filter((a) => a.date === date);
   if (employeeId) records = records.filter((a) => a.employeeId === employeeId);
   if (month) records = records.filter((a) => a.date.startsWith(month));
+  if (status) records = records.filter((a) => a.status === status);
   ok(res, records);
 }));
 
@@ -332,6 +345,27 @@ app.post('/api/attendance', wrap(async (req, res) => {
   db.attendance.push(record);
   await saveDB();
   ok(res, record);
+}));
+
+// Upsert a whole day's marks in one request (one round trip, one file write) — used by the
+// Attendance page's "Save all". Same per-record semantics as POST /api/attendance.
+app.post('/api/attendance/bulk', wrap(async (req, res) => {
+  const { date, records } = req.body;
+  if (!date || !Array.isArray(records) || !records.length) return fail(res, 'date and a non-empty records array are required');
+  for (const r of records) {
+    if (!r.employeeId || !r.status) return fail(res, 'each record needs employeeId and status');
+  }
+  const now = new Date().toISOString();
+  const saved = records.map((r) => {
+    const fields = { status: r.status, shift: r.shift ?? null, leaveType: r.leaveType ?? null, notes: r.notes || '', markedAt: now, markedBy: 'admin' };
+    const existing = db.attendance.find((a) => a.employeeId === r.employeeId && a.date === date);
+    if (existing) { Object.assign(existing, fields); return existing; }
+    const rec = { id: uuid(), employeeId: r.employeeId, date, ...fields };
+    db.attendance.push(rec);
+    return rec;
+  });
+  await saveDB();
+  ok(res, saved);
 }));
 
 app.put('/api/attendance/:id', wrap(async (req, res) => {
@@ -500,11 +534,12 @@ app.get('/api/reports/monthly', wrap(async (req, res) => {
   const month = req.query.month || format(new Date(), 'yyyy-MM');
   const days = eachDayOfInterval({ start: parseISO(`${month}-01`), end: endOfMonth(parseISO(`${month}-01`)) })
     .map((d) => format(d, 'yyyy-MM-dd'));
+  const idx = attIndex();
   const employees = db.employees.map((emp) => {
     const grid = {};
     const summary = { present: 0, half_day: 0, on_leave: 0, absent: 0, weekly_off: 0, holiday: 0, unmarked: 0 };
     for (const d of days) {
-      const eff = effectiveStatus(emp, d);
+      const eff = effectiveStatus(emp, d, idx);
       grid[d] = { status: eff.status, shift: eff.shift || null, leaveType: eff.leaveType || null };
       if (summary[eff.status] !== undefined) summary[eff.status]++;
     }
@@ -515,9 +550,10 @@ app.get('/api/reports/monthly', wrap(async (req, res) => {
 
 app.get('/api/reports/salary', wrap(async (req, res) => {
   const month = req.query.month || format(new Date(), 'yyyy-MM');
+  const idx = attIndex();
   const rows = db.employees.map((emp) => {
     const existing = db.payments.find((p) => p.employeeId === emp.id && p.workMonth === workMonthLabel(month));
-    return { ...computeSalary(emp, month, existing?.phoneRecharge || 0), payment: existing || null, expectedPayday: expectedPayday(month) };
+    return { ...computeSalary(emp, month, existing?.phoneRecharge || 0, idx), payment: existing || null, expectedPayday: expectedPayday(month) };
   });
   ok(res, { month, workMonth: workMonthLabel(month), expectedPayday: expectedPayday(month), rows });
 }));
@@ -569,18 +605,17 @@ app.get('/api/reports/export', wrap(async (req, res) => {
   ws.addRow(header);
   ws.getRow(1).font = { bold: true };
   ws.getColumn(1).width = 20;
+  const idx = attIndex();
   db.employees.forEach((emp) => {
-    const cells = [emp.name];
-    days.forEach((d) => {
-      const eff = effectiveStatus(emp, format(d, 'yyyy-MM-dd'));
+    const effs = days.map((d) => effectiveStatus(emp, format(d, 'yyyy-MM-dd'), idx));
+    const cells = [emp.name, ...effs.map((eff) => {
       let text = STATUS_XLSX[eff.status]?.label ?? '';
       if (eff.status === 'on_leave' && eff.leaveType) text = eff.leaveType;
       if (eff.status === 'present' && eff.shift && eff.shift !== 'full') text = shiftLabel(eff.shift);
-      cells.push(text);
-    });
+      return text;
+    })];
     const row = ws.addRow(cells);
-    days.forEach((d, i) => {
-      const eff = effectiveStatus(emp, format(d, 'yyyy-MM-dd'));
+    effs.forEach((eff, i) => {
       let color = STATUS_XLSX[eff.status]?.color ?? 'FFFFFF';
       if (eff.status === 'on_leave' && eff.leaveType) {
         const lt = LEAVE_TYPES.find((t) => t.code === eff.leaveType);
@@ -602,7 +637,7 @@ app.get('/api/reports/export', wrap(async (req, res) => {
   ss.getRow(3).font = { bold: true };
   ss.getColumn(1).width = 20;
   db.employees.forEach((emp) => {
-    const s = computeSalary(emp, month);
+    const s = computeSalary(emp, month, 0, idx);
     ss.addRow([s.name, s.basicSalary, s.workingDays, s.perDay, s.leaveDays, s.deductions, s.phoneRecharge, s.netSalary]);
   });
 

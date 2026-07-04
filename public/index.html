@@ -13,7 +13,9 @@
 <link rel="icon" href="icon.png" type="image/png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+<!-- Loaded non-blocking (media=print → all on load) so a slow/offline network never stalls first paint; system fonts render meanwhile. -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" /></noscript>
 <style>
 :root{
   --bg:#F5F3EE; --surface:#FFFFFF; --surface2:#F0EDE6; --border:#E2DDD4;
@@ -32,6 +34,7 @@ a{color:inherit}
 h1,h2,h3{line-height:1.25}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px}
+:focus-visible{outline:2px solid var(--green-mid);outline-offset:2px}
 
 /* layout */
 .app{display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto 1fr;min-height:100vh;
@@ -116,6 +119,8 @@ h1,h2,h3{line-height:1.25}
 .sbtn.on.holiday{background:var(--green-mid);border-color:var(--green-mid)}
 .att-row{padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);margin-bottom:12px}
 .att-row.off{opacity:.72}
+.att-row.dirty{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber);opacity:1}
+.att-row.dirty .emp-name::after{content:' · unsaved';color:var(--amber);font-size:12px;font-weight:600}
 .att-extra{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:center}
 .field{display:flex;flex-direction:column;gap:4px}
 .field label{font-size:12px;font-weight:600;color:var(--text2)}
@@ -194,14 +199,24 @@ tr:last-child td{border-bottom:none}
 .offline{display:none;background:#7a3a12;color:#fff;text-align:center;padding:6px;font-size:13px;font-weight:600}
 .offline.show{display:block}
 
+/* sticky save bar (attendance) */
+.savebar{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:60;display:none;align-items:center;gap:14px;
+  background:var(--green-dark);color:#fff;padding:9px 10px 9px 18px;border-radius:999px;font-weight:600;font-size:14px;
+  box-shadow:0 8px 28px rgba(0,0,0,.3);white-space:nowrap}
+.savebar.show{display:flex}
+.savebar .btn{background:#fff;color:var(--green-dark)}
+
 @media (max-width:820px){
   .app{grid-template-columns:1fr;grid-template-areas:"top" "main"}
   .sidebar{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;display:flex;justify-content:space-around;
-    padding:6px 4px;border-right:none;border-top:1px solid var(--border);z-index:40}
-  .nav-item{flex-direction:column;gap:2px;padding:7px 6px;font-size:10.5px;border-radius:9px;margin:0;flex:1;text-align:center}
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-right:none;border-top:1px solid var(--border);z-index:40}
+  .nav-item{flex-direction:column;gap:2px;padding:7px 6px;font-size:10.5px;border-radius:9px;margin:0;flex:1;text-align:center;min-height:44px}
   .nav-item .ico{font-size:19px;width:auto}
   .nav-item span.lbl{display:block}
-  .main{padding:16px 14px 90px}
+  .main{padding:16px 14px calc(96px + env(safe-area-inset-bottom))}
+  .sbtn{min-height:44px;padding:10px 14px}
+  .datenav button{width:44px;height:44px}
+  .savebar{bottom:calc(74px + env(safe-area-inset-bottom))}
   .topbar{padding:10px 14px}
   .brand{font-size:16px}
   .today-chip{display:none}
@@ -483,6 +498,9 @@ async function navigate(page){
   }catch(e){ main.innerHTML=`<div class="empty-state">⚠ ${esc(e.message)}</div>`; }
 }
 function hasDirtyDrafts(){ return Object.values(state.attDraft).some(d=>d&&d.dirty); }
+window.addEventListener('beforeunload', e=>{
+  if(state.page==='attendance' && hasDirtyDrafts()){ e.preventDefault(); e.returnValue=''; }
+});
 
 function quickActions(){
   const body=el('div',{class:'pill-list'},
@@ -500,12 +518,16 @@ function actionPill(label, fn){ const b=el('button',{class:'btn secondary'},labe
 async function renderOverview(main){
   const thisMonth = TODAY_ISO.slice(0,7);
   const lm = lastCompletedMonth();
-  const [marks, payments, leaves, monthRep, lastSalaryRep] = await Promise.all([
+  const [marks, payments, leaves, monthRep, lastSalaryRep, attLeaves] = await Promise.all([
     get('/attendance?date='+TODAY_ISO), get('/payments'), get('/leaves'),
     get('/reports/monthly?month='+thisMonth), get('/reports/salary?month='+lm),
+    get('/attendance?status=on_leave'),
   ]);
   state.leaves = leaves;
-  const effs = state.employees.map(e=>({e, eff:effectiveStatus(e,TODAY_ISO,marks)}));
+  const allLeaves = [...leaves, ...mergeAttendanceLeaves(leaves, attLeaves)];
+  let todayMarks = marks;
+  const currentEffs = ()=> state.employees.map(e=>({e, eff:effectiveStatus(e,TODAY_ISO,todayMarks)}));
+  const effs = currentEffs();
   const presentCount = effs.filter(x=>x.eff.status==='present').length;
   const leaveCount = effs.filter(x=>x.eff.status==='on_leave').length;
   const pendingBalance = payments.filter(p=>p.balance>0).reduce((s,p)=>s+p.balance,0);
@@ -536,11 +558,13 @@ async function renderOverview(main){
     el('div',{}, el('strong',{},'Outstanding salary'), alertList(overdue, leaves, payments)));
   main.append(alert);
 
-  // KPI strip
+  // KPI strip (present/on-leave stats are updated in place by drawTodayCards after a quick-mark)
+  const presentStat = stat('Present today', presentCount, false, ()=>navigate('attendance'));
+  const leaveStat = stat('On leave today', leaveCount, false, ()=>leaveTakersModal(currentEffs(), leaves, payments));
   main.append(el('div',{class:'grid stats'},
     stat('Total employees', state.employees.length, false, ()=>navigate('employees')),
-    stat('Present today', presentCount, false, ()=>navigate('attendance')),
-    stat('On leave today', leaveCount, false, ()=>leaveTakersModal(effs, leaves, payments)),
+    presentStat,
+    leaveStat,
     stat('Pending balances', money(pendingBalance), pendingBalance>0, ()=>navigate('payments')),
     stat('Attendance rate (MTD)', trend.rate+'%', trend.rate<80, ()=>navigate('reports')),
     stat(monthLabel(lm)+' payroll', money(lastPaid)+' / '+money(lastDue), lastPaid<lastDue, ()=>navigate('payments'), true),
@@ -575,35 +599,46 @@ async function renderOverview(main){
     main.append(el('div',{class:'grid highlights'}, ...hlCards));
   }
 
-  // today's attendance quick-mark
+  // today's attendance quick-mark — a mark refreshes just today's marks and redraws these
+  // cards (+ the present/on-leave stats) in place instead of reloading the whole dashboard.
   main.append(el('div',{class:'section-title'},'Today\'s attendance',
     actionPill('Open attendance →', ()=>navigate('attendance'))));
   const cards=el('div',{class:'grid emp-cards'});
-  effs.forEach(({e,eff})=>{
-    const card=el('div',{class:'card'});
-    card.append(el('div',{class:'emp-head'},
-      el('div',{class:'avatar'},initials(e.name)),
-      el('div',{}, el('div',{class:'emp-name'},e.name), el('div',{class:'emp-role'},e.role))));
-    card.append(el('div',{style:'margin-top:10px;display:flex;align-items:center;gap:8px'},
-      el('span',{class:'dot '+eff.status}), el('span',{class:'tiny',style:'font-weight:600'}, statusText(eff))));
-    const quick=el('div',{class:'statusrow'});
-    [['Full','present','full'],['☀','present','morning'],['🌙','present','afternoon'],['Absent','absent',null]].forEach(([lbl,st,sh])=>{
-      const on = eff.status===st && (st!=='present'||eff.shift===sh);
-      const b=el('button',{class:'sbtn'+(on?' on'+(st==='absent'?' absent':''):'')},lbl);
-      b.addEventListener('click', async()=>{
-        await post('/attendance',{employeeId:e.id,date:TODAY_ISO,status:st,shift:sh,leaveType:null});
-        toast(e.name+' marked'); navigate('overview');
+  function drawTodayCards(){
+    const effs2=currentEffs();
+    presentStat.querySelector('.value').textContent = String(effs2.filter(x=>x.eff.status==='present').length);
+    leaveStat.querySelector('.value').textContent = String(effs2.filter(x=>x.eff.status==='on_leave').length);
+    cards.innerHTML='';
+    effs2.forEach(({e,eff})=>{
+      const card=el('div',{class:'card'});
+      card.append(el('div',{class:'emp-head'},
+        el('div',{class:'avatar'},initials(e.name)),
+        el('div',{}, el('div',{class:'emp-name'},e.name), el('div',{class:'emp-role'},e.role))));
+      card.append(el('div',{style:'margin-top:10px;display:flex;align-items:center;gap:8px'},
+        el('span',{class:'dot '+eff.status}), el('span',{class:'tiny',style:'font-weight:600'}, statusText(eff))));
+      const quick=el('div',{class:'statusrow'});
+      [['Full','present','full'],['☀','present','morning'],['🌙','present','afternoon'],['Absent','absent',null]].forEach(([lbl,st,sh])=>{
+        const on = eff.status===st && (st!=='present'||eff.shift===sh);
+        const b=el('button',{class:'sbtn'+(on?' on'+(st==='absent'?' absent':''):''),'aria-pressed':on?'true':'false'},lbl);
+        b.addEventListener('click', async()=>{
+          try{
+            await post('/attendance',{employeeId:e.id,date:TODAY_ISO,status:st,shift:sh,leaveType:null});
+            todayMarks = await get('/attendance?date='+TODAY_ISO);
+            toast(e.name+' marked'); drawTodayCards();
+          }catch(err){ toast('Save failed: '+(navigator.onLine?err.message:'you appear to be offline'),'error'); }
+        });
+        quick.append(b);
       });
-      quick.append(b);
+      card.append(quick);
+      cards.append(card);
     });
-    card.append(quick);
-    cards.append(card);
-  });
+  }
+  drawTodayCards();
   main.append(cards);
 
   // recent leaves
   main.append(el('div',{class:'section-title'},'Recent leaves'));
-  const recent=[...state.leaves].sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,5);
+  const recent=[...allLeaves].sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,5);
   if(!recent.length) main.append(el('div',{class:'card empty-state'},'No leave entries yet.'));
   else main.append(leavesTable(recent));
 }
@@ -657,7 +692,11 @@ function leaveTakersModal(effs, leaves, payments){
 // PAGE: Attendance
 //──────────────────────────────────────────────────────────────────────────
 async function renderAttendance(main){
-  const marks = await get('/attendance?date='+state.attDate);
+  // Also refresh leaves + holidays: the app runs on Mac + iPhone at once, and effective
+  // status here depends on both — boot-time copies can go stale mid-session.
+  const [marks, leaves, holidays] = await Promise.all([
+    get('/attendance?date='+state.attDate), get('/leaves'), get('/holidays')]);
+  state.leaves=leaves; state.holidays=holidays;
   state.attDraft = {};
   main.innerHTML='';
   const head=el('div',{class:'page-head'});
@@ -672,6 +711,10 @@ async function renderAttendance(main){
   dInput.addEventListener('change',e=>{state.attDate=e.target.value;navigate('attendance');});
   nav.append(prev,dInput,next);
   right.append(nav);
+  const todayBtn=el('button',{class:'btn secondary'},'Today');
+  if(state.attDate===TODAY_ISO) todayBtn.disabled=true;
+  todayBtn.addEventListener('click',()=>{state.attDate=TODAY_ISO;navigate('attendance');});
+  right.append(todayBtn);
   const toggle=el('button',{class:'btn secondary'}, state.attView==='list'?'📅 Month view':'☰ List view');
   toggle.addEventListener('click',()=>{state.attView=state.attView==='list'?'month':'list';navigate('attendance');});
   right.append(toggle);
@@ -680,9 +723,10 @@ async function renderAttendance(main){
 
   if(state.attView==='month'){ await renderAttendanceMonth(main); return; }
 
-  const saveAll=el('button',{class:'btn'},'💾 Save all');
-  saveAll.addEventListener('click',()=>saveAllAttendance());
-  main.append(el('div',{style:'margin-bottom:14px'}, saveAll));
+  if(state.attDate>TODAY_ISO){
+    main.append(el('div',{class:'alert'}, el('span',{class:'ico'},'⚠'),
+      el('div',{}, el('strong',{},'Future date'), ` — ${dDisp(state.attDate)} hasn't happened yet. Marks saved here apply to that day.`)));
+  }
 
   state.employees.forEach(e=>{
     const eff=effectiveStatus(e,state.attDate,marks);
@@ -690,6 +734,17 @@ async function renderAttendance(main){
       notes:eff.notes||'', id:eff.id||null, auto:(eff.source!=='marked'), dirty:false};
     main.append(attRow(e, eff));
   });
+
+  // sticky save bar — appears only while there are unsaved rows
+  const saveAll=el('button',{class:'btn sm'},'💾 Save all');
+  saveAll.addEventListener('click',()=>saveAllAttendance());
+  main.append(el('div',{class:'savebar',id:'saveBar'}, el('span',{id:'saveBarCount'},''), saveAll));
+}
+function updateSaveBar(){
+  const bar=$('#saveBar'); if(!bar) return;
+  const n=Object.values(state.attDraft).filter(d=>d&&d.dirty).length;
+  bar.classList.toggle('show', n>0);
+  const c=$('#saveBarCount'); if(c) c.textContent=n+' unsaved change'+(n===1?'':'s');
 }
 function shiftDay(n){ const d=new Date(state.attDate+'T00:00:00'); d.setDate(d.getDate()+n); state.attDate=iso(d); navigate('attendance'); }
 
@@ -705,14 +760,18 @@ function attRow(emp, eff){
   row.append(top);
 
   const opts=[['✅ Full','present','full'],['☀ Morning','present','morning'],['🌙 Afternoon','present','afternoon'],
-    ['❌ Absent','absent',null],['🏖 Leave','on_leave',null],['🔴 Holiday','holiday',null]];
+    ['🚫 Absent','absent',null],['🏖 Leave','on_leave',null],['🔴 Holiday','holiday',null]];
   const sr=el('div',{class:'statusrow'});
   const extra=el('div',{class:'att-extra'});
+  const markDirty=()=>{ d.dirty=true; row.classList.add('dirty'); updateSaveBar(); };
   function paint(){
+    row.classList.toggle('dirty', !!d.dirty);
+    if(!d.auto) row.classList.remove('off');
     sr.querySelectorAll('.sbtn').forEach(b=>{
       const st=b.dataset.st, sh=b.dataset.sh||null;
       const on = d.status===st && (st!=='present'|| (d.shift||'full')===(sh||'full'));
       b.className='sbtn'+(on?(' on'+(st==='on_leave'?' leave':st==='absent'?' absent':st==='holiday'?' holiday':'')):'');
+      b.setAttribute('aria-pressed', on?'true':'false');
     });
     extra.innerHTML='';
     if(d.status==='on_leave'){
@@ -720,11 +779,11 @@ function attRow(emp, eff){
       (state.settings.leaveTypes||[]).forEach(t=>sel.append(el('option',{value:t.code,...(d.leaveType===t.code?{selected:'selected'}:{})}, `${t.code} · ${t.name}`)));
       if(!d.leaveType){ d.leaveType=(state.settings.leaveTypes[0]||{}).code; }
       sel.value=d.leaveType;
-      sel.addEventListener('change',e=>{d.leaveType=e.target.value;d.dirty=true;});
+      sel.addEventListener('change',e=>{d.leaveType=e.target.value;markDirty();});
       extra.append(el('div',{class:'field'}, el('label',{},'Leave type'), sel));
     }
     const notes=el('input',{type:'text',placeholder:'Notes (optional)',value:d.notes});
-    notes.addEventListener('input',e=>{d.notes=e.target.value;d.dirty=true;});
+    notes.addEventListener('input',e=>{d.notes=e.target.value;markDirty();});
     extra.append(el('div',{class:'field',style:'flex:1;min-width:160px'}, el('label',{},'Notes'), notes));
     const save=el('button',{class:'btn sm'},'Save');
     save.addEventListener('click',()=>saveAttendance(emp.id));
@@ -735,16 +794,25 @@ function attRow(emp, eff){
       const clear=el('button',{class:'btn sm ghost'},'Clear');
       clear.addEventListener('click',async()=>{
         if(await confirmDialog('Clear this mark? The day reverts to its default (leave / holiday / weekly-off / unmarked).',{okText:'Clear'})){
-          try{ await del('/attendance/'+d.id); toast('Cleared'); navigate('attendance'); }
+          try{
+            await del('/attendance/'+d.id);
+            const marks=await get('/attendance?date='+state.attDate);
+            const eff2=effectiveStatus(emp,state.attDate,marks);
+            state.attDraft[emp.id]={status:eff2.status, shift:eff2.shift||null, leaveType:eff2.leaveType||null,
+              notes:eff2.notes||'', id:eff2.id||null, auto:(eff2.source!=='marked'), dirty:false};
+            row.replaceWith(attRow(emp, eff2));
+            updateSaveBar(); toast('Cleared');
+          }
           catch(err){ toast(err.message,'error'); }
         }
       });
       extra.append(el('div',{style:'align-self:flex-end'}, clear));
     }
   }
+  d._paint=paint;
   opts.forEach(([lbl,st,sh])=>{
     const b=el('button',{class:'sbtn'}, lbl); b.dataset.st=st; if(sh)b.dataset.sh=sh;
-    b.addEventListener('click',()=>{ d.status=st; d.shift=sh; if(st!=='on_leave')d.leaveType=null; d.dirty=true; paint(); });
+    b.addEventListener('click',()=>{ d.status=st; d.shift=sh; if(st!=='on_leave')d.leaveType=null; d.dirty=true; paint(); updateSaveBar(); });
     sr.append(b);
   });
   row.append(sr, extra);
@@ -756,25 +824,33 @@ async function saveAttendance(empId){
   if(d.status==='unmarked'){ toast('Pick a status first','error'); return; }
   if(d.auto && !d.dirty){ toast('Auto day (weekly-off/holiday/leave) — pick a status to override','error'); return; }
   try{
-    await post('/attendance',{employeeId:empId,date:state.attDate,status:d.status,shift:d.shift,leaveType:d.status==='on_leave'?d.leaveType:null,notes:d.notes});
-    d.dirty=false; toast(empById(empId).name+' saved');
-  }catch(e){ toast('Save failed: '+e.message,'error'); }
+    const rec=await post('/attendance',{employeeId:empId,date:state.attDate,status:d.status,shift:d.shift,leaveType:d.status==='on_leave'?d.leaveType:null,notes:d.notes});
+    d.dirty=false; d.auto=false; d.id=rec.id;
+    if(d._paint) d._paint();
+    updateSaveBar();
+    toast(empById(empId).name+' saved');
+  }catch(e){ toast('Save failed: '+(navigator.onLine?e.message:'you appear to be offline — not saved'),'error'); }
 }
 async function saveAllAttendance(){
   // Only persist rows the user actually changed. Untouched auto rows (weekly-off / holiday /
   // leave-from-tracker) stay computed, never materialized into stored records.
-  const ids=Object.keys(state.attDraft).filter(id=>state.attDraft[id].dirty);
-  if(!ids.length){ toast('No changes to save'); return; }
-  let n=0;
-  for(const id of ids){ const d=state.attDraft[id]; if(d.status==='unmarked')continue;
-    try{ await post('/attendance',{employeeId:id,date:state.attDate,status:d.status,shift:d.shift,leaveType:d.status==='on_leave'?d.leaveType:null,notes:d.notes}); d.dirty=false; n++; }catch(_){}
-  }
-  toast(n+' record'+(n===1?'':'s')+' saved');
+  const entries=Object.entries(state.attDraft).filter(([,d])=>d.dirty && d.status!=='unmarked');
+  if(!entries.length){ toast('No changes to save'); return; }
+  const records=entries.map(([id,d])=>({employeeId:id,status:d.status,shift:d.shift,
+    leaveType:d.status==='on_leave'?d.leaveType:null,notes:d.notes}));
+  try{
+    const saved=await post('/attendance/bulk',{date:state.attDate,records});
+    saved.forEach(rec=>{ const d=state.attDraft[rec.employeeId]; if(!d) return;
+      d.dirty=false; d.auto=false; d.id=rec.id; if(d._paint) d._paint(); });
+    updateSaveBar();
+    toast(saved.length+' record'+(saved.length===1?'':'s')+' saved');
+  }catch(e){ toast('Save failed: '+(navigator.onLine?e.message:'you appear to be offline — nothing saved'),'error'); }
 }
 async function renderAttendanceMonth(main){
   const month=state.attDate.slice(0,7);
   const rep=await get('/reports/monthly?month='+month);
-  main.append(reportGrid(rep));
+  main.append(el('div',{class:'tiny muted',style:'margin-bottom:8px'},'Tap any day cell to open that date for marking.'));
+  main.append(reportGrid(rep, d=>{ state.attDate=d; state.attView='list'; navigate('attendance'); }));
 }
 
 //──────────────────────────────────────────────────────────────────────────
@@ -879,8 +955,24 @@ async function employeeDetail(emp, leaves, payments){
 //──────────────────────────────────────────────────────────────────────────
 // PAGE: Leaves
 //──────────────────────────────────────────────────────────────────────────
+// Leave also gets marked directly on the Attendance page (status 'on_leave'), which never
+// creates a Leave Tracker record (see CLAUDE.md — keeps the two stores from desyncing). This
+// turns those attendance marks into the same shape as a leave record, read-only, so any list
+// built from /leaves can be merged with it to reflect every leave day either way.
+function mergeAttendanceLeaves(leaves, attendance){
+  return attendance
+    .filter(a=>a.status==='on_leave')
+    .filter(a=>!leaves.some(l=>l.employeeId===a.employeeId && l.startDate<=a.date && a.date<=l.endDate))
+    .map(a=>({
+      id:'att-'+a.id, employeeId:a.employeeId, startDate:a.date, endDate:a.date,
+      leaveType:a.leaveType||'LWP', days:a.leaveType==='HD'?0.5:1, notes:a.notes||'',
+      status:'approved', source:'attendance', createdAt:a.markedAt,
+    }));
+}
 async function renderLeaves(main){
-  state.leaves = await get('/leaves');
+  const [leaves, attendance] = await Promise.all([get('/leaves'), get('/attendance?status=on_leave')]);
+  state.leaves = leaves;
+  const allLeaves=[...leaves, ...mergeAttendanceLeaves(leaves, attendance)];
   main.innerHTML='';
   const head=el('div',{class:'page-head'});
   head.append(el('h1',{},'Leave Tracker'));
@@ -891,14 +983,14 @@ async function renderLeaves(main){
   // filters
   const fEmp=select([['','All employees'],...state.employees.map(e=>[e.id,e.name])],'');
   const fType=select([['','All types'],...(state.settings.leaveTypes||[]).map(t=>[t.code,t.name])],'');
-  const fYear=select([...new Set(state.leaves.map(l=>l.startDate.slice(0,4)).concat(TODAY_ISO.slice(0,4)))].sort().reverse().map(y=>[y,y]), TODAY_ISO.slice(0,4));
+  const fYear=select([...new Set(allLeaves.map(l=>l.startDate.slice(0,4)).concat(TODAY_ISO.slice(0,4)))].sort().reverse().map(y=>[y,y]), TODAY_ISO.slice(0,4));
   const fMonth=el('input',{type:'month'});
   const filters=el('div',{class:'filters'},
     field('Employee',fEmp), field('Type',fType), field('Year',fYear), field('Month',fMonth));
   main.append(filters);
   const out=el('div',{}); main.append(out);
   function draw(){
-    let list=[...state.leaves];
+    let list=[...allLeaves];
     if(fEmp.value) list=list.filter(l=>l.employeeId===fEmp.value);
     if(fType.value) list=list.filter(l=>l.leaveType===fType.value);
     if(fYear.value) list=list.filter(l=>l.startDate.startsWith(fYear.value)||l.endDate.startsWith(fYear.value));
@@ -907,7 +999,7 @@ async function renderLeaves(main){
     out.innerHTML='';
     out.append(list.length?leavesTable(list,true):el('div',{class:'card empty-state'},'No leaves match.'));
     out.append(el('div',{class:'section-title'},`Annual summary — ${fYear.value}`));
-    out.append(annualLeaveMatrix(fYear.value));
+    out.append(annualLeaveMatrix(fYear.value, allLeaves));
   }
   [fEmp,fType,fYear,fMonth].forEach(x=>x.addEventListener('change',draw));
   draw();
@@ -922,23 +1014,34 @@ function leavesTable(list, withActions){
     const e=empById(l.employeeId);
     const lt=leaveType(l.leaveType);
     const tr=el('tr',{});
+    const fromAttendance=l.source==='attendance';
     tr.append(el('td',{},e?e.name:l.employeeId),
       el('td',{},dDisp(l.startDate)), el('td',{},dDisp(l.endDate)),
       el('td',{}, el('span',{class:'lt-cell',style:`background:${lt?lt.color:'#eee'}`}, l.leaveType)),
-      el('td',{},String(l.days)), el('td',{},l.notes||'—'), el('td',{},l.status||'approved'));
+      el('td',{},String(l.days)), el('td',{},l.notes||'—'),
+      el('td',{}, fromAttendance ? el('span',{class:'tiny muted'},'via Attendance') : (l.status||'approved')));
     if(withActions){
       const td=el('td',{});
-      const ed=el('button',{class:'btn sm ghost'},'✎'); const rm=el('button',{class:'btn sm ghost'},'🗑');
-      ed.addEventListener('click',()=>leaveModal(l));
-      rm.addEventListener('click',async()=>{ if(await confirmDialog('Delete this leave entry?')){ await del('/leaves/'+l.id); state.leaves=state.leaves.filter(x=>x.id!==l.id); toast('Leave deleted'); navigate('leaves'); }});
-      td.append(ed,rm); tr.append(td);
+      if(fromAttendance){
+        const go=el('button',{class:'btn sm ghost'},'↗');
+        go.title='Edit in Attendance';
+        go.addEventListener('click',()=>{ state.attDate=l.startDate; navigate('attendance'); });
+        td.append(go);
+      } else {
+        const ed=el('button',{class:'btn sm ghost'},'✎'); const rm=el('button',{class:'btn sm ghost'},'🗑');
+        ed.addEventListener('click',()=>leaveModal(l));
+        rm.addEventListener('click',async()=>{ if(await confirmDialog('Delete this leave entry?')){ await del('/leaves/'+l.id); state.leaves=state.leaves.filter(x=>x.id!==l.id); toast('Leave deleted'); navigate('leaves'); }});
+        td.append(ed,rm);
+      }
+      tr.append(td);
     }
     tb.append(tr);
   });
   t.append(tb);
   return el('div',{class:'table-wrap'}, t);
 }
-function annualLeaveMatrix(year){
+function annualLeaveMatrix(year, list){
+  list=list||state.leaves;
   const types=state.settings.leaveTypes||[];
   const t=el('table',{});
   t.append(el('thead',{}, el('tr',{}, el('th',{},'Employee'), ...types.map(ty=>el('th',{class:'center'},ty.code)), el('th',{class:'center'},'Total'))));
@@ -947,7 +1050,7 @@ function annualLeaveMatrix(year){
     const tr=el('tr',{}, el('td',{},e.name));
     let total=0;
     types.forEach(ty=>{
-      const d=state.leaves.filter(l=>l.employeeId===e.id && l.leaveType===ty.code && (l.startDate.startsWith(year)||l.endDate.startsWith(year))).reduce((s,l)=>s+l.days,0);
+      const d=list.filter(l=>l.employeeId===e.id && l.leaveType===ty.code && (l.startDate.startsWith(year)||l.endDate.startsWith(year))).reduce((s,l)=>s+l.days,0);
       total+=d;
       tr.append(el('td',{class:'center',style:d?`background:${ty.color}`:''}, d||'—'));
     });
@@ -1165,14 +1268,17 @@ function cellFor(c){
   if(c.status==='present' && c.shift && c.shift!=='full') return {bg:'#E2F0D9', txt:c.shift==='morning'?'M':'A'};
   return {bg:GRID_COLOR[c.status]||'#fff', txt:GRID_LABEL[c.status]??''};
 }
-function reportGrid(rep){
+function reportGrid(rep, onDayClick){
   const t=el('table',{class:'rgrid'});
   const dayNums=rep.days.map(d=>d.slice(8));
   t.append(el('thead',{}, el('tr',{}, el('th',{class:'name'},'Employee'), ...dayNums.map(d=>el('th',{},d)))));
   const tb=el('tbody',{});
   rep.employees.forEach(emp=>{
     const tr=el('tr',{}, el('td',{class:'name'},emp.name));
-    rep.days.forEach(d=>{ const c=cellFor(emp.grid[d]); tr.append(el('td',{class:'rcell',style:`background:${c.bg}`,title:d}, c.txt)); });
+    rep.days.forEach(d=>{ const c=cellFor(emp.grid[d]);
+      const td=el('td',{class:'rcell',style:`background:${c.bg}`,title:d}, c.txt);
+      if(onDayClick){ td.style.cursor='pointer'; td.addEventListener('click',()=>onDayClick(d)); }
+      tr.append(td); });
     tb.append(tr);
   });
   t.append(tb);
