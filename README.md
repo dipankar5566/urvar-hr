@@ -1,8 +1,9 @@
 # 🌿 Urvar HR — Attendance & Salary Tracker
 
-A local, single-user web app to track daily attendance, leaves, and salary payments for the
-staff of **Urvar Natural Private Limited** (West Bengal, India). No database, no login — all
-data lives in one JSON file that survives restarts and is trivial to back up.
+A local, single-user web app to track daily attendance, leave, and salary payments for a small
+staff. Runs locally on Node.js, works from any phone on the same Wi-Fi, and exports Excel
+reports. No database, no login — all data lives in one JSON file that survives restarts and is
+trivial to back up.
 
 ---
 
@@ -71,7 +72,8 @@ To restore, copy a backup back over `data/urvar_attendance.json` and restart the
 
 ## Notes
 
-- **Weekly off** is per employee: Poltu & Sanjoy → Sunday, KaliCharan → Monday, Modon → none.
+- **Weekly off** is per employee, e.g. Employee A & B → Sunday, Employee C → Monday, Employee D →
+  none.
 - **Salary cycle:** work done in a month is expected to be paid by the **7th of the next
   month** (e.g. April work → paid by 7 May). The app shows reminders/overdue alerts based on
   this but never blocks you from recording a payment on any date.
@@ -79,3 +81,9 @@ To restore, copy a backup back over `data/urvar_attendance.json` and restart the
   half; all other leave types are paid (no deduction).
 - **Export:** the Reports page exports a real `.xlsx` (Excel) workbook with colored attendance
   cells and a salary breakdown.
+
+---
+
+## License
+
+All rights reserved. See [LICENSE](LICENSE).
