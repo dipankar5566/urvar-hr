@@ -1,7 +1,7 @@
 {
   "name": "urvar-attendance",
   "version": "1.0.0",
-  "description": "Attendance, leave and salary tracker for Urvar Natural Private Limited",
+  "description": "Local, single-user attendance, leave & salary tracker for a small team — no database, no login, just Node.js and a JSON file",
   "type": "module",
   "main": "server.js",
   "scripts": {
