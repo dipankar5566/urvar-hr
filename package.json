@@ -1,7 +1,7 @@
 {
   "name": "urvar-attendance",
   "version": "1.0.0",
-  "description": "Local, single-user attendance, leave & salary tracker for a small team — no database, no login, just Node.js and a JSON file",
+  "description": "Track daily attendance, leave, and salary payments for a small staff. Runs locally on Node.js, works from any phone on the same Wi-Fi, exports Excel reports.",
   "type": "module",
   "main": "server.js",
   "scripts": {
