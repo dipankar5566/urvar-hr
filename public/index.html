@@ -24,6 +24,18 @@
   --font:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   --shadow:0 1px 3px rgba(26,24,20,.06),0 4px 12px rgba(26,24,20,.04);
   --radius:14px;
+  /* spacing scale — 4px base */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-7:32px; --sp-8:40px;
+  /* type scale — named by role */
+  --fs-xs:12px; --fs-sm:13px; --fs-body:15px; --fs-md:16px; --fs-lg:18px; --fs-h2:20px; --fs-h1:24px; --fs-display:30px;
+  /* elevation scale (--shadow above stays the default/"md" tier) */
+  --shadow-sm:0 1px 2px rgba(26,24,20,.05);
+  --shadow-md:0 1px 3px rgba(26,24,20,.06),0 4px 12px rgba(26,24,20,.04);
+  --shadow-lg:0 4px 10px rgba(26,24,20,.08),0 16px 32px rgba(26,24,20,.10);
+  /* radius companions to --radius */
+  --radius-sm:8px; --radius-lg:20px;
+  /* motion tokens */
+  --ease:cubic-bezier(.2,.7,.3,1); --dur-fast:.15s; --dur-base:.22s;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -36,19 +48,25 @@ h1,h2,h3{line-height:1.25}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px}
 :focus-visible{outline:2px solid var(--green-mid);outline-offset:2px}
 
+/* small inline SVG icon set — used only for the handful of plain glyphs (check, menu, close,
+   chevrons, warning) that read as dated next to the app's colorful emoji; everything else stays emoji */
+.svgico{width:1em;height:1em;display:inline-block;vertical-align:-0.125em;stroke:currentColor;
+  fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
 /* layout */
 .app{display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto 1fr;min-height:100vh;
   grid-template-areas:"top top" "side main"}
-.topbar{grid-area:top;display:flex;align-items:center;gap:14px;padding:12px 22px;background:var(--surface);
+.topbar{grid-area:top;display:flex;align-items:center;gap:14px;padding:var(--sp-3) var(--sp-6);background:var(--surface);
   border-bottom:1px solid var(--border);position:sticky;top:0;z-index:30}
 .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:18px;color:var(--green-dark)}
 .brand .logo{width:27px;height:27px;display:block}
 .today-chip{background:var(--surface2);border:1px solid var(--border);padding:5px 11px;border-radius:999px;
   font-size:13px;color:var(--text2);font-weight:500;white-space:nowrap}
 .topbar .spacer{flex:1}
-.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:10px;font-weight:600;font-size:14px;
-  background:var(--green-dark);color:#fff;border:1px solid transparent;transition:.15s}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:var(--sp-2) var(--sp-4);border-radius:10px;font-weight:600;font-size:14px;
+  background:var(--green-dark);color:#fff;border:1px solid transparent;transition:var(--dur-fast) var(--ease)}
 .btn:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(1px)}
 .btn.secondary{background:var(--surface);color:var(--text);border-color:var(--border)}
 .btn.ghost{background:transparent;color:var(--text2);border-color:var(--border)}
 .btn.danger{background:var(--red);color:#fff}
@@ -56,7 +74,8 @@ h1,h2,h3{line-height:1.25}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 
 .sidebar{grid-area:side;background:var(--surface);border-right:1px solid var(--border);padding:14px 12px;
-  position:sticky;top:57px;height:calc(100vh - 57px);overflow-y:auto}
+  position:sticky;top:57px;height:calc(100vh - 57px);overflow-y:auto;display:flex;flex-direction:column}
+.sidebar-logo{margin-top:auto;padding-top:16px;opacity:.5;align-self:center;max-width:110px;height:auto;display:block}
 .nav-item{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:10px;color:var(--text2);
   font-weight:500;width:100%;text-align:left;margin-bottom:2px}
 .nav-item .ico{font-size:18px;width:22px;text-align:center}
@@ -70,15 +89,15 @@ h1,h2,h3{line-height:1.25}
 .head-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 
 /* cards & grid */
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--sp-5);box-shadow:var(--shadow-sm)}
 .grid{display:grid;gap:16px}
 .stats{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.stat .label{color:var(--text2);font-size:13px;font-weight:500}
-.stat .value{font-size:30px;font-weight:700;margin-top:4px;color:var(--green-dark);word-break:break-word;overflow-wrap:anywhere}
+.stat .label{color:var(--text2);font-size:13px;font-weight:500;letter-spacing:.2px}
+.stat .value{font-size:var(--fs-display);font-weight:700;margin-top:4px;color:var(--green-dark);word-break:break-word;overflow-wrap:anywhere}
 .stat .value.warn{color:var(--amber)}
 .stat.sm .value{font-size:19px;line-height:1.3}
-.card.clickable{cursor:pointer;transition:.15s}
-.card.clickable:hover{box-shadow:0 2px 6px rgba(26,24,20,.1),0 8px 20px rgba(26,24,20,.08);transform:translateY(-1px)}
+.card.clickable{cursor:pointer;transition:box-shadow var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease)}
+.card.clickable:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px)}
 .section-title{font-size:15px;font-weight:700;margin:26px 0 12px;display:flex;align-items:center;justify-content:space-between}
 .muted{color:var(--text2)}
 .tiny{font-size:12.5px}
@@ -89,7 +108,7 @@ h1,h2,h3{line-height:1.25}
 .alert.empty{display:none}
 .alert .ico{font-size:18px}
 .alert ul{margin:6px 0 0 2px;list-style:none}
-.alert li{padding:2px 0;font-size:14px}
+.alert li{padding:2px 0;font-size:14px;display:flex;align-items:flex-start;gap:8px}
 .alert li.clickable{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .alert li.clickable:hover{color:var(--text)}
 
@@ -115,24 +134,30 @@ h1,h2,h3{line-height:1.25}
 .statusrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .sbtn{padding:8px 12px;border-radius:9px;border:1px solid var(--border);background:var(--surface);font-weight:600;
   font-size:13px;display:inline-flex;gap:6px;align-items:center}
-.sbtn.on{background:var(--green-dark);color:#fff;border-color:var(--green-dark)}
+.sbtn.on{background:var(--green-dark);color:#fff;border-color:var(--green-dark);box-shadow:var(--shadow-sm)}
 .sbtn.on.leave{background:var(--amber);border-color:var(--amber)}
 .sbtn.on.absent{background:var(--red);border-color:var(--red)}
 .sbtn.on.holiday{background:var(--green-mid);border-color:var(--green-mid)}
-.att-row{padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);margin-bottom:12px}
+.att-row{padding:var(--sp-3) var(--sp-4);border:1px solid var(--border);border-radius:12px;background:var(--surface);margin-bottom:12px}
+.att-row .avatar{width:34px;height:34px;font-size:12.5px}
+.att-row .emp-head{gap:var(--sp-2)}
 .att-row.off{opacity:.72}
 .att-row.saving{opacity:.6;pointer-events:none}
 .att-extra{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:center}
 .field{display:flex;flex-direction:column;gap:4px}
 .field label{font-size:12px;font-weight:600;color:var(--text2)}
 input[type=text],input[type=number],input[type=date],input[type=month],input[type=time],select,textarea{
-  background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 12px;width:100%;outline:none;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;width:100%;outline:none;
   font-size:16px;min-height:44px} /* 16px stops iOS focus auto-zoom; 44px = Apple touch-target minimum */
-input:focus,select:focus,textarea:focus{border-color:var(--green-mid)}
+input:focus,select:focus,textarea:focus{border-color:var(--green-mid);box-shadow:0 0 0 3px rgba(45,106,79,.12)}
 textarea{resize:vertical;min-height:38px}
 
 /* tables */
 .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.table-wrap.wide{position:relative}
+.table-wrap.wide::after{content:'';position:absolute;top:0;right:0;bottom:0;width:24px;
+  background:linear-gradient(to right, transparent, var(--surface));pointer-events:none}
+.swipe-hint{display:none}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
 th{background:var(--surface2);font-weight:600;font-size:12.5px;color:var(--text2);position:sticky;top:0}
@@ -146,7 +171,7 @@ tr:last-child td{border-bottom:none}
 .filters .field{min-width:140px}
 
 /* week strip (attendance) */
-.weekstrip{display:flex;gap:6px;align-items:stretch;margin-bottom:14px}
+.weekstrip{display:flex;gap:6px;align-items:stretch;margin-bottom:var(--sp-4)}
 .weekstrip .wknav{flex:0 0 34px;border:1px solid var(--border);border-radius:12px;background:var(--surface);font-size:17px;color:var(--text2)}
 .wday{flex:1;min-width:0;min-height:56px;border:1px solid var(--border);border-radius:12px;background:var(--surface);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:600;padding:6px 0}
@@ -194,7 +219,7 @@ tr:last-child td{border-bottom:none}
 .overlay{position:fixed;inset:0;background:rgba(20,18,14,.45);display:flex;align-items:center;justify-content:center;
   z-index:150;padding:16px}
 .modal{background:var(--surface);border-radius:16px;width:min(520px,100%);max-height:90vh;overflow-y:auto;
-  box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  box-shadow:var(--shadow-lg)}
 .modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
 .modal-head h3{font-size:17px}
 .modal-body{padding:18px 20px;display:flex;flex-direction:column;gap:13px}
@@ -221,16 +246,20 @@ tr:last-child td{border-bottom:none}
 @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
 @media (max-width:820px){
   .app{grid-template-columns:1fr;grid-template-areas:"top" "main"}
-  .sidebar{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;display:flex;justify-content:space-around;
+  .sidebar{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;display:flex;flex-direction:row;justify-content:space-around;
     padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-right:none;border-top:1px solid var(--border);z-index:40}
-  .nav-item{flex-direction:column;gap:3px;padding:8px 4px;font-size:11px;border-radius:11px;margin:0;flex:1;text-align:center;min-height:52px;justify-content:center}
+  .nav-item{flex-direction:column;gap:3px;padding:8px 4px;font-size:11px;border-radius:11px;margin:0;flex:1;text-align:center;min-height:56px;justify-content:center}
   .nav-item .ico{font-size:21px;width:auto}
   .nav-item span.lbl{display:block}
+  /* mobile active tab: quiet top accent bar instead of the desktop sidebar's full pill fill */
+  .nav-item.active{background:none;color:var(--green-dark);position:relative}
+  .nav-item.active::before{content:'';position:absolute;top:2px;left:50%;transform:translateX(-50%);
+    width:22px;height:3px;border-radius:2px;background:var(--green-dark)}
   .main{padding:16px 14px calc(100px + env(safe-area-inset-bottom))}
   .topbar{padding:10px 14px}
   .topbar a[href="/logout"]{display:none} /* lives in the More sheet on mobile */
   .brand{font-size:16px}
-  .today-chip{display:none}
+  .today-chip{font-size:11px;padding:3px 8px}
   .row2{grid-template-columns:1fr}
   .page-head h1{font-size:20px}
   .head-tools{width:100%;min-width:0}
@@ -239,20 +268,21 @@ tr:last-child td{border-bottom:none}
 
   /* touch ergonomics */
   .btn{min-height:44px}
-  .sbtn{min-height:44px;padding:10px 14px}
-  .statusrow{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
-  .sbtn{white-space:nowrap;flex-shrink:0}
+  /* Full/Absent are the two most common daily taps — give them more weight than the other four.
+     Row wraps to 2 lines instead of the old horizontal-scroll (all 6 options now visible without a swipe). */
+  .sbtn{min-height:44px;padding:9px 8px;font-size:12px;white-space:nowrap;flex:1 1 22%;justify-content:center}
+  .sbtn.primary{font-weight:700;flex-basis:31%}
 
   /* KPI stats: 2-up compact grid */
   .stats{grid-template-columns:1fr 1fr;gap:10px}
   .stat .value{font-size:22px}
   .stat.sm .value{font-size:16px}
-  .card{padding:15px}
+  .card{padding:var(--sp-4)}
   .emp-cards{grid-template-columns:1fr}
 
   /* modals become slide-up bottom sheets */
   .overlay{align-items:flex-end;padding:0}
-  .modal{width:100%;max-width:100%;border-radius:20px 20px 0 0;max-height:88dvh;animation:sheetUp .25s ease;
+  .modal{width:100%;max-width:100%;border-radius:20px 20px 0 0;max-height:88dvh;animation:sheetUp var(--dur-base) var(--ease);
     padding-bottom:env(safe-area-inset-bottom)}
   .modal::before{content:'';display:block;width:42px;height:4px;border-radius:2px;background:var(--border);margin:10px auto 0}
   .modal-head{padding-top:10px;border-bottom:none;padding-bottom:4px}
@@ -264,21 +294,40 @@ tr:last-child td{border-bottom:none}
   .cardify thead{display:none}
   .cardify,.cardify tbody,.cardify tr,.cardify td{display:block;width:100%}
   .cardify tr{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:10px;
-    padding:5px 14px;box-shadow:var(--shadow)}
+    padding:var(--sp-3) var(--sp-4);box-shadow:var(--shadow)}
   .cardify td{border-bottom:1px solid var(--surface2);padding:8px 0;white-space:normal;
     display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:right}
   .cardify tr td:last-child{border-bottom:none}
-  .cardify td::before{content:attr(data-label);font-size:12px;font-weight:600;color:var(--text2);flex-shrink:0;text-align:left}
+  .cardify td::before{content:attr(data-label);font-size:12px;font-weight:600;color:var(--text3);flex-shrink:0;text-align:left}
   .cardify td:not([data-label]){justify-content:flex-end}
   .cardify td input{max-width:140px}
 
   /* month grid: bigger cells, momentum scroll */
   .rgrid td,.rgrid th{padding:8px 5px;font-size:12px;min-width:26px}
   .table-wrap{-webkit-overflow-scrolling:touch}
+  .swipe-hint{display:block;font-size:11.5px;color:var(--text2);margin-top:6px}
+}
+/* small-phone tier (iPhone SE/mini class) — visual-only refinements, no nav changes */
+@media (max-width:380px){
+  .filters .field{flex:1 1 100%}
+}
+/* wide-desktop tier — a bit more breathing room on large monitors; existing auto-fit/auto-fill
+   grids already reflow themselves, so no structural changes needed here */
+@media (min-width:1440px){
+  .main{max-width:1340px;padding:var(--sp-7) var(--sp-8) 60px}
+  .topbar{padding:var(--sp-4) var(--sp-8)}
 }
 </style>
 </head>
 <body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="ico-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="ico-menu" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></symbol>
+  <symbol id="ico-close" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+  <symbol id="ico-chevron-left" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+  <symbol id="ico-chevron-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
+  <symbol id="ico-warning" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+</svg>
 <div class="offline" id="offline">⚠ Offline — showing last saved data</div>
 <div class="app">
   <header class="topbar">
@@ -291,7 +340,7 @@ tr:last-child td{border-bottom:none}
   <nav class="sidebar" id="sidebar"></nav>
   <main class="main" id="main"></main>
 </div>
-<div class="toasts" id="toasts"></div>
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="true"></div>
 <div id="modalRoot"></div>
 
 <script>
@@ -328,6 +377,10 @@ const el = (tag,attrs={},...kids)=>{const e=document.createElement(tag);
   for(const k in attrs){if(k==='class')e.className=attrs[k];else if(k==='html')e.innerHTML=attrs[k];else e.setAttribute(k,attrs[k]);}
   kids.flat().forEach(c=>e.append(c.nodeType?c:document.createTextNode(c)));return e;};
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svgIco = name => { const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  s.setAttribute('class','svgico'); s.setAttribute('aria-hidden','true');
+  const u=document.createElementNS('http://www.w3.org/2000/svg','use'); u.setAttribute('href','#ico-'+name);
+  s.append(u); return s; };
 const money = n => '₹'+Number(n||0).toLocaleString('en-IN');
 const dDisp = s => s? new Date(s+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—';
 const monthLabel = m => new Date(m+'-01T00:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
@@ -376,20 +429,28 @@ function toast(msg, type='success', action){
   $('#toasts').append(t);
   setTimeout(()=>{t.style.opacity='0';t.style.transition='.3s';setTimeout(()=>t.remove(),300);}, action?5000:2500);
 }
-function closeModal(){ $('#modalRoot').innerHTML=''; }
+let _modalCleanup=null;
+function closeModal(){ $('#modalRoot').innerHTML=''; if(_modalCleanup){ _modalCleanup(); _modalCleanup=null; } }
 function modal({title, body, footer}){
   const root=$('#modalRoot');
   root.innerHTML='';
+  if(_modalCleanup){ _modalCleanup(); _modalCleanup=null; }
+  const prevFocus=document.activeElement;
   const overlay=el('div',{class:'overlay'});
   overlay.addEventListener('click', e=>{ if(e.target===overlay) closeModal(); });
-  const m=el('div',{class:'modal'});
+  const m=el('div',{class:'modal',role:'dialog','aria-modal':'true','aria-labelledby':'modalTitle',tabindex:'-1'});
   m.append(
-    el('div',{class:'modal-head'}, el('h3',{},title), el('button',{class:'x'},'×')),
+    el('div',{class:'modal-head'}, el('h3',{id:'modalTitle'},title), el('button',{class:'x'},svgIco('close'))),
     typeof body==='string'? el('div',{class:'modal-body',html:body}) : el('div',{class:'modal-body'}, body),
   );
   if(footer) m.append(el('div',{class:'modal-foot'}, footer));
   m.querySelector('.x').addEventListener('click', closeModal);
   overlay.append(m); root.append(overlay);
+  const onKey=e=>{ if(e.key==='Escape') closeModal(); };
+  document.addEventListener('keydown', onKey);
+  _modalCleanup=()=>{ document.removeEventListener('keydown', onKey); if(prevFocus && typeof prevFocus.focus==='function') prevFocus.focus(); };
+  const focusable=m.querySelector('input:not(:disabled),select:not(:disabled),textarea:not(:disabled),button:not(.x):not(:disabled)');
+  (focusable||m).focus();
   return m;
 }
 function confirmDialog(message, {danger=true, okText='Delete'}={}){
@@ -455,25 +516,28 @@ const leaveColor = c => leaveType(c)?.color || '#eee';
 //──────────────────────────────────────────────────────────────────────────
 function lastCompletedMonth(){ const d=new Date(TODAY.getFullYear(),TODAY.getMonth(),1); d.setMonth(d.getMonth()-1); return iso(d).slice(0,7); }
 function expectedPayday(month){ const d=new Date(month+'-01T00:00:00'); return iso(new Date(d.getFullYear(),d.getMonth()+1,7)); }
-// Returns [{text, employeeId}] so alert items can route to the right employee on click.
+// Returns [{text, employeeId, kind}] so alert items can route to the right employee on click
+// and render a badge distinguishing the two overdue kinds ('balance' vs 'missing').
 async function computeOverdue(payments){
   const items=[];
   payments.filter(p=>p.balance>0 && p.dueDate && p.dueDate<TODAY_ISO).forEach(p=>{
     const e=empById(p.employeeId);
-    items.push({employeeId:p.employeeId, text:`${e?e.name:p.employeeId}: balance ${money(p.balance)} overdue (was due ${dDisp(p.dueDate)})`});
+    items.push({employeeId:p.employeeId, kind:'balance', text:`${e?e.name:p.employeeId}: balance ${money(p.balance)} overdue (was due ${dDisp(p.dueDate)})`});
   });
   const lm=lastCompletedMonth(), label=monthLabel(lm), pay=expectedPayday(lm);
   if(TODAY_ISO>pay){
     state.employees.filter(e=>e.basicSalary>0).forEach(e=>{
       const paid=payments.some(p=>p.employeeId===e.id && p.workMonth===label);
-      if(!paid) items.push({employeeId:e.id, text:`${e.name}: ${label} salary not recorded (was due ${dDisp(pay)})`});
+      if(!paid) items.push({employeeId:e.id, kind:'missing', text:`${e.name}: ${label} salary not recorded (was due ${dDisp(pay)})`});
     });
   }
   return items;
 }
 function alertList(overdue, leaves, payments){
   return el('ul',{}, ...overdue.map(item=>{
-    const li=el('li',{class:'clickable'}, item.text);
+    const tag=el('span',{class:'badge',style:`flex-shrink:0;color:#fff;border-color:transparent;background:${item.kind==='balance'?'var(--red)':'var(--amber)'}`},
+      item.kind==='balance'?'Overdue':'Missing');
+    const li=el('li',{class:'clickable'}, tag, el('span',{},item.text));
     li.addEventListener('click',()=>{ const e=empById(item.employeeId); if(e) employeeDetail(e, leaves, payments); });
     return li;
   }));
@@ -536,26 +600,33 @@ function renderNav(){
   const items = mobileMQ.matches ? NAV_PRIMARY.map(id=>NAV.find(n=>n.id===id)) : NAV;
   items.forEach(n=>{
     const b=el('button',{class:'nav-item'+(state.page===n.id?' active':'')},
-      el('span',{class:'ico'},n.ico), el('span',{class:'lbl'},n.label));
+      el('span',{class:'ico'}, n.id==='attendance'?svgIco('check'):n.ico), el('span',{class:'lbl'},n.label));
     b.addEventListener('click',()=>navigate(n.id));
     nav.append(b);
   });
   if(mobileMQ.matches){
     const moreActive = !NAV_PRIMARY.includes(state.page);
     const b=el('button',{class:'nav-item'+(moreActive?' active':'')},
-      el('span',{class:'ico'},'☰'), el('span',{class:'lbl'},'More'));
+      el('span',{class:'ico'},svgIco('menu')), el('span',{class:'lbl'},'More'));
     b.addEventListener('click',moreSheet);
     nav.append(b);
+  } else {
+    // Desktop only — mobile's sidebar becomes the bottom tab bar, no room/sense for a footer mark.
+    nav.append(el('img',{class:'sidebar-logo',src:'urvar-logo.png',alt:''}));
   }
 }
 function moreSheet(){
-  const body=el('div',{class:'more-list'},
+  // Title stays 'More' (keeps the modal's aria-labelledby meaningful) — the logo is a purely
+  // decorative brand mark above the list, not a replacement for the accessible dialog title.
+  const logo=el('img',{src:'urvar-logo.png',alt:'',style:'display:block;margin:0 auto 14px;max-width:64px;opacity:.85'});
+  const list=el('div',{class:'more-list'},
     ...NAV.filter(n=>!NAV_PRIMARY.includes(n.id)).map(n=>{
       const b=el('button',{class:'more-item'}, el('span',{class:'ico'},n.ico), n.label);
       b.addEventListener('click',()=>{closeModal();navigate(n.id);});
       return b;
     }),
     el('a',{class:'more-item',href:'/logout'}, el('span',{class:'ico'},'👋'), 'Log out'));
+  const body=el('div',{}, logo, list);
   modal({title:'More', body});
 }
 mobileMQ.addEventListener('change', renderNav);
@@ -629,7 +700,7 @@ async function renderOverview(main){
 
   // alert
   const alert=el('div',{class:'alert'+(overdue.length?'':' empty')});
-  alert.append(el('span',{class:'ico'},'⚠'),
+  alert.append(el('span',{class:'ico'},svgIco('warning')),
     el('div',{}, el('strong',{},'Outstanding salary'), alertList(overdue, leaves, payments)));
   main.append(alert);
 
@@ -807,7 +878,7 @@ async function renderAttendance(main){
   main.append(weekStrip());
 
   if(state.attDate>TODAY_ISO){
-    main.append(el('div',{class:'alert'}, el('span',{class:'ico'},'⚠'),
+    main.append(el('div',{class:'alert'}, el('span',{class:'ico'},svgIco('warning')),
       el('div',{}, el('strong',{},'Future date'), ` — ${dDisp(state.attDate)} hasn't happened yet. Marks saved here apply to that day.`)));
   }
 
@@ -818,7 +889,7 @@ function weekStrip(){
   const sel=new Date(state.attDate+'T00:00:00');
   const start=new Date(sel); start.setDate(sel.getDate()-((sel.getDay()+6)%7));
   const jump=days=>{ const d=new Date(state.attDate+'T00:00:00'); d.setDate(d.getDate()+days); state.attDate=iso(d); navigate('attendance'); };
-  const back=el('button',{class:'wknav'},'‹'), fwd=el('button',{class:'wknav'},'›');
+  const back=el('button',{class:'wknav'},svgIco('chevron-left')), fwd=el('button',{class:'wknav'},svgIco('chevron-right'));
   back.addEventListener('click',()=>jump(-7));
   fwd.addEventListener('click',()=>jump(7));
   const strip=el('div',{class:'weekstrip'}, back);
@@ -856,12 +927,13 @@ function attRow(emp, eff){
   const prior = eff.source==='marked'
     ? {status:eff.status, shift:eff.shift||null, leaveType:eff.leaveType||null, notes:eff.notes||''} : null;
 
-  const opts=[['✅ Full','present','full'],['☀ Morning','present','morning'],['🌙 Afternoon','present','afternoon'],
-    ['🚫 Absent','absent',null],['🏖 Leave','on_leave',null],['🔴 Holiday','holiday',null]];
+  // Full/Absent are the two most common daily taps — marked primary so the mobile layout gives them more weight.
+  const opts=[['✅ Full','present','full',true],['☀ Morning','present','morning'],['🌙 Afternoon','present','afternoon'],
+    ['🚫 Absent','absent',null,true],['🏖 Leave','on_leave',null],['🔴 Holiday','holiday',null]];
   const sr=el('div',{class:'statusrow'});
-  opts.forEach(([lbl,st,sh])=>{
+  opts.forEach(([lbl,st,sh,primary])=>{
     const on = eff.status===st && (st!=='present' || (eff.shift||'full')===(sh||'full'));
-    const b=el('button',{class:'sbtn'+(on?(' on'+(st==='on_leave'?' leave':st==='absent'?' absent':st==='holiday'?' holiday':'')):''),
+    const b=el('button',{class:'sbtn'+(primary?' primary':'')+(on?(' on'+(st==='on_leave'?' leave':st==='absent'?' absent':st==='holiday'?' holiday':'')):''),
       'aria-pressed':on?'true':'false'}, lbl);
     b.addEventListener('click',()=>{
       if(on && eff.source==='marked') return; // already stored as this — nothing to do
@@ -955,7 +1027,10 @@ function leaveTypeSheet(emp, prior){
 }
 async function renderAttendanceMonth(main){
   const month=state.attDate.slice(0,7);
+  const loading=el('div',{class:'tiny muted',style:'padding:40px 0;text-align:center'},'Loading…');
+  main.append(loading);
   const rep=await get('/reports/monthly?month='+month);
+  loading.remove();
   main.append(el('div',{class:'tiny muted',style:'margin-bottom:8px'},'Tap any day cell to open that date for marking.'));
   main.append(reportGrid(rep, d=>{ state.attDate=d; state.attView='list'; navigate('attendance'); }));
 }
@@ -973,8 +1048,10 @@ async function renderEmployees(main){
   add.addEventListener('click',()=>employeeModal());
   head.append(add); main.append(head);
 
-  const search=el('input',{type:'text',placeholder:'Search name (fuzzy)…',style:'max-width:280px;margin-bottom:16px'});
-  main.append(search);
+  const search=el('input',{type:'text',placeholder:'Search name (fuzzy)…',style:'max-width:280px'});
+  const searchField=field('Search employees', search);
+  searchField.style.marginBottom='16px';
+  main.append(searchField);
   const wrap=el('div',{class:'grid emp-cards'});
   main.append(wrap);
   const year=TODAY_ISO.slice(0,4);
@@ -1050,12 +1127,29 @@ async function employeeDetail(emp, leaves, payments){
     el('div',{},'Basic salary: '+money(emp.basicSalary)),
     el('div',{},'Weekly off: '+(emp.weeklyOff||'None')),
     el('div',{},'Joined: '+dDisp(emp.joinDate))));
-  body.append(el('div',{class:'section-title'},`Leave history (${empLeaves.length})`));
-  body.append(empLeaves.length?leavesTable(empLeaves):el('div',{class:'muted tiny'},'No leaves.'));
-  body.append(el('div',{class:'section-title'},`Payments (${empPays.length})`));
-  body.append(empPays.length?paymentsTable(empPays):el('div',{class:'muted tiny'},'No payments.'));
-  body.append(el('div',{class:'section-title'},`This month's attendance (${att.length} marked)`));
-  body.append(el('div',{class:'muted tiny'}, att.length? att.map(a=>dDisp(a.date)+': '+statusText({status:a.status,shift:a.shift,leaveType:a.leaveType})).join(' · ') : 'None yet.'));
+
+  // Leave/Payments/Attendance used to stack as three full sections in one long scroll —
+  // now switchable tabs (reusing the .statusrow/.sbtn selector pattern) so only one shows at a time.
+  const panels={
+    leaves: empLeaves.length?leavesTable(empLeaves):el('div',{class:'muted tiny'},'No leaves.'),
+    payments: empPays.length?paymentsTable(empPays):el('div',{class:'muted tiny'},'No payments.'),
+    attendance: el('div',{class:'muted tiny'}, att.length? att.map(a=>dDisp(a.date)+': '+statusText({status:a.status,shift:a.shift,leaveType:a.leaveType})).join(' · ') : 'None yet.'),
+  };
+  const tabs=[['leaves',`Leave (${empLeaves.length})`],['payments',`Payments (${empPays.length})`],['attendance',`Attendance (${att.length})`]];
+  const tabRow=el('div',{class:'statusrow',style:'margin:14px 0 10px'});
+  const panelWrap=el('div',{});
+  let active='leaves';
+  function drawTabs(){
+    tabRow.innerHTML='';
+    tabs.forEach(([key,label])=>{
+      const b=el('button',{class:'sbtn'+(key===active?' on':'')}, label);
+      b.addEventListener('click',()=>{ active=key; drawTabs(); });
+      tabRow.append(b);
+    });
+    panelWrap.innerHTML=''; panelWrap.append(panels[active]);
+  }
+  drawTabs();
+  body.append(tabRow, panelWrap);
   modal({title:emp.name, body});
 }
 
@@ -1147,6 +1241,12 @@ function leavesTable(list, withActions){
   t.append(tb);
   return el('div',{class:'table-wrap cardwrap'}, t);
 }
+// Shared by annualLeaveMatrix and reportGrid: both are too wide to cardify (one column per
+// leave type / per day), so instead of silently horizontal-scrolling like an oversight, they
+// get a fading edge + a caption making the scroll look deliberate.
+function wideTableWrap(table){
+  return el('div',{}, el('div',{class:'table-wrap wide'}, table), el('div',{class:'swipe-hint'},'Swipe to see more →'));
+}
 function annualLeaveMatrix(year, list){
   list=list||state.leaves;
   const types=state.settings.leaveTypes||[];
@@ -1165,7 +1265,7 @@ function annualLeaveMatrix(year, list){
     tb.append(tr);
   });
   t.append(tb);
-  return el('div',{class:'table-wrap'}, t);
+  return wideTableWrap(t);
 }
 function leaveModal(lv){
   const isEdit=!!lv; lv=lv||{employeeId:state.employees[0]?.id,startDate:TODAY_ISO,endDate:TODAY_ISO,leaveType:'SL',days:1,notes:''};
@@ -1204,7 +1304,7 @@ async function renderPayments(main){
   main.innerHTML='';
   main.append(el('div',{class:'page-head'}, el('h1',{},'Payments')));
   const alert=el('div',{class:'alert'+(overdue.length?'':' empty')},
-    el('span',{class:'ico'},'⚠'),
+    el('span',{class:'ico'},svgIco('warning')),
     el('div',{}, el('strong',{},'Outstanding'), alertList(overdue, leaves, payments)));
   main.append(alert);
 
@@ -1280,6 +1380,7 @@ function paymentsTable(list, withActions){
 function paymentModal({employee, workMonth, calc}){
   const f={};
   const net = calc? (calc._net ?? calc.netSalary) : 0;
+  const hint=el('div',{class:'tiny muted'});
   const body=el('div',{},
     field('Employee', f.disp=el('input',{type:'text',value:employee.name,disabled:'disabled'})),
     el('div',{class:'row2'},
@@ -1288,9 +1389,19 @@ function paymentModal({employee, workMonth, calc}){
     el('div',{class:'row2'},
       field('Net salary (₹)', f.net=el('input',{type:'number',value:net})),
       field('Amount paid (₹)', f.amt=el('input',{type:'number',value:net}))),
+    hint,
     el('div',{class:'tiny muted'}, 'If amount paid is less than net, the balance and a due date (paid + 3 days) are set automatically.'),
     field('Notes', f.notes=el('textarea',{},'')),
   );
+  // calc is already the live salary-calculator figure for this month, so no re-fetch is needed —
+  // just warn if the owner edits Net salary away from what was actually calculated.
+  if(calc){
+    const checkNet=()=>{
+      hint.textContent = Number(f.net.value)!==Number(calc.netSalary)
+        ? `⚠ This differs from the calculated net of ${money(calc.netSalary)}.` : '';
+    };
+    f.net.addEventListener('input', checkNet);
+  }
   const save=el('button',{class:'btn'},'Record payment');
   const cancel=el('button',{class:'btn secondary'},'Cancel'); cancel.addEventListener('click',closeModal);
   modal({title:'Record payment', body, footer:[cancel,save]});
@@ -1390,7 +1501,7 @@ function reportGrid(rep, onDayClick){
   });
   t.append(tb);
   const legend=el('div',{class:'tiny muted',style:'margin-top:8px'},'P Present · M/A half-day · A Absent · H Holiday · · Weekly off · leave codes shown directly');
-  return el('div',{}, el('div',{class:'table-wrap'}, t), legend);
+  return el('div',{}, wideTableWrap(t), legend);
 }
 function salaryReportTable(srep){
   const t=el('table',{class:'cardify'});

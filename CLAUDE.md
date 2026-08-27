@@ -22,6 +22,20 @@ Connects via `DATABASE_URL` env var, default `postgresql://localhost:5432/urvar_
 Postgres is [Postgres.app](https://postgresapp.com) (not Homebrew) — `pg_dump`/`psql` binaries
 live at `/Applications/Postgres.app/Contents/Versions/16/bin/`, not on the default shell `PATH`.
 
+**The live instance doesn't run via a plain `node server.js` in a terminal — it's a `launchd`
+LaunchAgent** (`~/Library/LaunchAgents/com.urvar.hr-server.plist`, label `com.urvar.hr-server`,
+`KeepAlive`+`RunAtLoad`). To pick up a `server.js` change on the running instance, use
+`launchctl kickstart -k gui/$(id -u)/com.urvar.hr-server` — don't `kill` the port and manually
+run `node server.js` yourself, since `KeepAlive` will have already relaunched it and a manual
+`node server.js` on top would just orphan a second process fighting for port 3000.
+`APP_PASSWORD`/`DATABASE_URL` are set via `launchctl setenv` at the user-session level (the
+plist's own `EnvironmentVariables` block is empty), not baked into the plist — inherited
+automatically by `kickstart`, nothing to re-supply. **Caution:**
+`launchctl print gui/$(id -u)/com.urvar.hr-server` dumps the service's live environment,
+`APP_PASSWORD` included, in plaintext — redact before running it where the output could be
+logged/shared (unlike `ps eww -p <pid>`, which can be piped through `grep`/`sed` to redact
+secret values before they're ever displayed).
+
 There is no build step, no test suite, and no linter. The frontend is plain HTML/CSS/JS served
 as a static file — editing `public/index.html` and refreshing the browser is the full loop
 (hard-refresh ⌘⇧R to bust the cached favicon/logo).
@@ -42,7 +56,15 @@ Three things, deliberately kept simple:
   into `#main`. DOM is built with a small `el(tag, attrs, ...kids)` helper; inline handlers go
   through the `App` global. Key helpers: `api()/get/post/put/del` (with localStorage cache for
   offline reads), `toast()`, `modal()/confirmDialog()`, `effectiveStatus()`, `fuzzyMatch()`.
-  Unchanged by the Postgres migration — talks only to the `/api/*` REST layer.
+  Unchanged by the Postgres migration — talks only to the `/api/*` REST layer. `:root` also
+  carries a spacing/elevation/radius/motion token scale (`--sp-*`, `--shadow-sm/md/lg`,
+  `--radius-sm/lg`, `--ease`/`--dur-*`) added alongside the original palette vars — reuse these
+  for any new spacing/shadow/timing value rather than hand-rolling a new pixel/duration. A small
+  inline `<svg><symbol>` sprite (top of `<body>`) + `svgIco(name)` helper (next to `el()`) covers
+  the handful of plain-glyph icons (check/menu/close/chevrons/warning) that read as dated next to
+  the app's colorful emoji — everything else stays emoji, by design; don't convert more of them
+  without a reason. `modal()` centrally handles focus-on-open, Escape-to-close, and focus-restore
+  for every dialog in the app (`_modalCleanup`) — don't add per-modal keyboard/focus handling.
 - **PostgreSQL (`urvar_hr` database, schema in [db/schema.sql](db/schema.sql))** — the source of
   truth: `employees, attendance, leaves, payments, holidays, settings` tables. Employee ids stay
   `EMP00N` (generated from `employee_id_seq`, not a real `uuid`); everything else uses native
@@ -89,6 +111,46 @@ Fixed with a tree-wide `chmod -R u+w ~/Urvar`, excluding only `Attendance Tracke
 (the one directory confirmed deliberately read-only — no other `backups`-named directory exists
 anywhere under `~/Urvar`). If another app under `~/Urvar` throws a similar `EACCES`/permission
 error again, check `stat -f "%Sp" <dir>` before assuming it's that app's own bug.
+
+**Mobile-first redesign + UX audit (2026-08-27 → 2026-08-28):** a visual-refresh pass over
+`public/index.html` — new design tokens (see Architecture above), card/button/cardify/modal
+polish, the mobile bottom-tab-bar active state switched from a full pill fill to a top accent
+bar, two new breakpoints (`max-width:380px` small-phone tier, `min-width:1440px` wide-desktop
+tier), the icon sprite, and the brand logo surfaced in the desktop sidebar footer + mobile More
+sheet. Same pass fixed the Attendance page's worst friction point: the 6 status chips
+(`.statusrow`) used to force a horizontal swipe before you could tap anything past "Full" —
+they now wrap to 2 rows with Full/Absent weighted slightly heavier, no swipe needed. Separately,
+a UX audit of all 7 pages produced 8 fixes worth calling out since they're now load-bearing
+patterns: `modal()`'s focus/Escape handling (above), toast container `aria-live`, Record
+Payment's stale-calculated-net warning (mirrors Edit Payment's existing check), overdue alerts
+now carry a red "Overdue" / amber "Missing" badge (`kind:'balance'|'missing'` on the items
+`computeOverdue()` returns), the employee-detail modal is tabbed (Leave/Payments/Attendance)
+instead of one long scroll, and `annualLeaveMatrix()`/`reportGrid()` (too wide to `cardify`) get
+a `wideTableWrap()` swipe-hint instead of silently scrolling. `server.js`'s `loginPage()` was
+restyled to match; its logo is a **base64 data URI, not `<img src="urvar-logo.png">`** — the
+auth-gate middleware (`app.use` above `express.static`) redirects everything except the literal
+`/login` path to `/login`, so a real image request from the login page would itself get
+redirected instead of loading. A companion "Urvar HR" design-system project exists on Claude
+Design (design.claude.ai) with matching foundations/components/patterns cards — keep it in sync
+when making further visual changes, and note a stray, unrelated `_ds/notion-design-system-*/`
+folder sits inside that same project (a filing mistake from a different project, left alone).
+
+**CSS cascade gotcha in `.sidebar` (found 2026-08-28):** the desktop sidebar-footer-logo change
+above set `display:flex;flex-direction:column` on the **base** `.sidebar` rule (so the logo can
+sit at the bottom via `margin-top:auto`). The mobile `@media (max-width:820px) .sidebar` override
+sets `display:flex` again but never redeclared `flex-direction` — since a media-query override
+only replaces properties it explicitly redeclares, the mobile tab bar silently inherited
+`flex-direction:column` and rendered as a vertical stack instead of a horizontal row. Fixed by
+adding an explicit `flex-direction:row` to the mobile override. **Lesson: any future edit to the
+base (non-media-query) `.sidebar`/`.topbar`/`.main` rules must check whether the mobile override
+needs to explicitly re-declare every property whose value differs at that breakpoint — nothing
+resets automatically just because a later matching rule exists.**
+
+**Security note (2026-08-27):** `launchctl print gui/<uid>/com.urvar.hr-server` was run while
+diagnosing a restart and printed `APP_PASSWORD` in plaintext into the session transcript (see
+Commands above for the redaction warning). No misuse occurred, but the password's value should
+be treated as potentially exposed from that point forward — the owner's call on whether to
+rotate `APP_PASSWORD` via `launchctl setenv`.
 
 ## Domain rules that are easy to get wrong
 
@@ -149,8 +211,10 @@ error again, check `stat -f "%Sp" <dir>` before assuming it's that app's own bug
 - Match the existing palette (CSS variables at the top of `index.html`) and the `el()` builder
   style rather than introducing new patterns.
 - The brand logo is the real company artwork: `public/icon.png` (cropped leaf-square, used for
-  topbar/favicon/home-screen) and `public/urvar-logo.png` (full lockup with the URVAR
-  wordmark). Source: `../websites Photos/urvar logo copy.png`.
+  topbar/favicon/home-screen) and `public/urvar-logo.png` (full portrait lockup with the URVAR
+  wordmark, used as a low-opacity desktop sidebar-footer mark, a mobile More-sheet header mark,
+  and — as a base64 data URI, see "Mobile-first redesign" above — on the login page). Source:
+  `../websites Photos/urvar logo copy.png`.
 
 ## Verifying changes
 
