@@ -2,14 +2,15 @@
 
 A local, single-user web app to track daily attendance, leave, and salary payments for a small
 staff. Runs locally on Node.js, works from any phone on the same Wi-Fi, and exports Excel
-reports. No database, no login — all data lives in one JSON file that survives restarts and is
-trivial to back up.
+reports. No login beyond a shared password; data lives in a local PostgreSQL database.
 
 ---
 
 ## Requirements
 
 - [Node.js](https://nodejs.org) 18 or newer (includes `npm`).
+- PostgreSQL running locally (e.g. [Postgres.app](https://postgresapp.com) or
+  `brew install postgresql@16`), with a database named `urvar_hr` created (`createdb urvar_hr`).
 
 ## Install
 
@@ -17,6 +18,7 @@ From this folder, run once:
 
 ```bash
 npm install
+psql -d urvar_hr -f db/schema.sql   # create tables (first time only)
 ```
 
 ## Start
@@ -24,6 +26,9 @@ npm install
 ```bash
 node server.js
 ```
+
+Connects to `postgresql://localhost:5432/urvar_hr` by default — override with a `DATABASE_URL`
+env var if your Postgres setup differs.
 
 You should see:
 
@@ -49,24 +54,22 @@ You should see:
 
 ## Where the data lives
 
-All data — employees, attendance, leaves, payments, holidays, settings — is stored in a single
-file:
-
-```
-data/urvar_attendance.json
-```
-
-It is created automatically with seed data the first time you start the server.
+All data — employees, attendance, leaves, payments, holidays, settings — is stored in the local
+`urvar_hr` PostgreSQL database (schema: [`db/schema.sql`](db/schema.sql)). `data/urvar_attendance.json`
+is a retired historical snapshot from before the Postgres migration — no longer read or written
+by the app.
 
 ## Back up
 
-Just **copy that one file** somewhere safe:
-
 ```bash
-cp data/urvar_attendance.json ~/urvar-backup-$(date +%Y-%m-%d).json
+scripts/backup-data.sh
 ```
 
-To restore, copy a backup back over `data/urvar_attendance.json` and restart the server.
+Runs `pg_dump --format=custom` into `backups/`, pruning anything older than 30 days. To restore:
+
+```bash
+pg_restore --clean --if-exists -d urvar_hr backups/urvar_hr_<timestamp>.dump
+```
 
 ---
 
