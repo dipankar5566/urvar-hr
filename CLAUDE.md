@@ -43,6 +43,20 @@ Three things, deliberately kept simple:
 All API responses are `{ success: true, data }` or `{ success: false, error }`. IDs are uuid v4
 (except employees, which are `EMP00N`).
 
+**Incident (2026-08-21 → 2026-08-27):** the whole repo (`data/`, `.git`, `node_modules`,
+everything except `backups/`) got recursively chmod'd read-only in one shot — no owner-write
+bit anywhere, so `saveDB()`'s `.tmp` write failed with `EACCES` on every mutation, and the
+nightly `com.urvar.hr-backup` launchd job failed the same way (last backup Aug 21, none after).
+Six days of attendance entered through the UI never reached disk — it looked saved
+client-side (localStorage cache) but the server rejected every write. Root cause traced to a
+manual/Finder-style recursive permission change on `~/Urvar`, not a bug in this app, likely
+made to keep an unrelated multi-agent swarm (a separate Electron app, "Munder Difflin," running
+autonomous coding agents against files under `~/Urvar`) from writing to the live JSON — it
+overshot and locked the server's own write path too. **If the attendance page shows a gap with
+no records, check `ls -ld data/ data/urvar_attendance.json` for missing `w` bits before assuming
+it's a code bug** — `chmod -R u+w` (skip `backups/`, which should stay read-only) fixes it; no
+server restart needed.
+
 ## Domain rules that are easy to get wrong
 
 - **Weekly off is per-employee**, read from `employee.weeklyOff` (a weekday name or `null`).
