@@ -5,9 +5,15 @@ Guidance for Claude Code when working in this repository.
 ## What this is
 
 **Urvar HR** — a local, single-user attendance / leave / salary tracker for **Urvar Natural
-Private Limited** (organic bio-fertilizer company, West Bengal, India). Runs on the owner's Mac
-and is used from an iPhone on the same Wi-Fi. Shared-password auth; data lives in a local
-PostgreSQL database (`urvar_hr`) — migrated from a single JSON file on 2026-08-27.
+Private Limited** (organic bio-fertilizer company, West Bengal, India). Used from an iPhone (or
+any device) over the internet via `https://hr.urvarindia.com`. Shared-password auth; data lives
+in a local PostgreSQL database (`urvar_hr`) — migrated from a single JSON file on 2026-08-27.
+
+**Production moved from the owner's Mac to a Windows PC on 2026-08-31** (PM2 + Cloudflare
+Tunnel — see "Windows / PM2 / Cloudflare Tunnel deployment" below). The Mac/`launchd` setup
+described later in this section is **retired** — kept here only as history, since the incident
+narratives below (the chmod lockout, the Postgres migration) happened on that Mac and are still
+useful context for understanding *why* the app looks the way it does.
 
 ## Commands
 
@@ -15,26 +21,50 @@ PostgreSQL database (`urvar_hr`) — migrated from a single JSON file on 2026-08
 npm install                        # install deps (express, pg, date-fns, exceljs, uuid)
 psql -d urvar_hr -f db/schema.sql  # create tables (first time only)
 node server.js                     # start on http://localhost:3000 (prints LAN URL for phone)
-lsof -ti tcp:3000 | xargs kill     # stop the server
 ```
 
-Connects via `DATABASE_URL` env var, default `postgresql://localhost:5432/urvar_hr`. Local
-Postgres is [Postgres.app](https://postgresapp.com) (not Homebrew) — `pg_dump`/`psql` binaries
-live at `/Applications/Postgres.app/Contents/Versions/16/bin/`, not on the default shell `PATH`.
+Connects via `DATABASE_URL` env var, default `postgresql://localhost:5432/urvar_hr`; the live
+instance uses a dedicated `urvar_hr_app` role rather than the Postgres superuser (see deployment
+section below). There is no build step, no test suite, and no linter. The frontend is plain
+HTML/CSS/JS served as a static file — editing `public/index.html` and refreshing the browser is
+the full loop (hard-refresh to bust the cached favicon/logo).
 
-**The live instance doesn't run via a plain `node server.js` in a terminal — it's a `launchd`
-LaunchAgent** (`~/Library/LaunchAgents/com.urvar.hr-server.plist`, label `com.urvar.hr-server`,
-`KeepAlive`+`RunAtLoad`). To pick up a `server.js` change on the running instance, use
-`launchctl kickstart -k gui/$(id -u)/com.urvar.hr-server` — don't `kill` the port and manually
-run `node server.js` yourself, since `KeepAlive` will have already relaunched it and a manual
-`node server.js` on top would just orphan a second process fighting for port 3000.
-`APP_PASSWORD`/`DATABASE_URL` are set via `launchctl setenv` at the user-session level (the
-plist's own `EnvironmentVariables` block is empty), not baked into the plist — inherited
-automatically by `kickstart`, nothing to re-supply. **Caution:**
-`launchctl print gui/$(id -u)/com.urvar.hr-server` dumps the service's live environment,
-`APP_PASSWORD` included, in plaintext — redact before running it where the output could be
-logged/shared (unlike `ps eww -p <pid>`, which can be piped through `grep`/`sed` to redact
-secret values before they're ever displayed).
+## Windows / PM2 / Cloudflare Tunnel deployment (current, since 2026-08-31)
+
+Runs on a Windows PC, kept alive across reboots by two Windows Services — no terminal needs to
+stay open, and neither needs anyone logged in:
+
+- **PM2**, installed as a real Windows Service via
+  [pm2-installer](https://github.com/jessety/pm2-installer) (runs as Local Service — plain
+  `pm2-windows-startup`, which only fires at user login, was deliberately not used). Process
+  config is `D:\urvar-hr\ecosystem.config.js` (**gitignored** — holds `APP_PASSWORD` and
+  `DATABASE_URL` in plaintext). To pick up a `server.js` change on the running instance, from an
+  **elevated** terminal: `pm2 restart urvar-attendance` (the PM2 equivalent of the Mac's
+  `launchctl kickstart -k`) — `pm2` commands against this instance need elevation because the
+  service runs as Local Service, not the interactive user.
+- **cloudflared**, installed as a Windows Service (`cloudflared.exe service install`), publishing
+  `https://hr.urvarindia.com` → `http://localhost:3000` with no inbound firewall ports opened
+  (the tunnel is outbound-only). Binary lives at `C:\Cloudflared\bin\cloudflared.exe`. **Gotcha:**
+  the service runs under the system profile, not the interactive user, so `cert.pem`, the
+  `<tunnel-id>.json` credentials, and `config.yml` all had to be copied from
+  `%USERPROFILE%\.cloudflared\` into `C:\Windows\System32\config\systemprofile\.cloudflared\` —
+  the service silently won't find them at the user path otherwise.
+- **Postgres 18** (Windows service `postgresql-x64-18`, auto-start) with a dedicated
+  `urvar_hr_app` role owning the `urvar_hr` database (not the superuser). `pg_hba.conf` requires
+  `scram-sha-256` even for localhost connections.
+- Production data was carried over from the Mac via `pg_dump`/`pg_restore` (custom format,
+  cross-version Postgres 16→18 restore, not a file copy).
+
+## Retired: Mac / launchd deployment (until 2026-08-31)
+
+**The live instance ran via a `launchd` LaunchAgent, not a plain `node server.js` in a terminal**
+(`~/Library/LaunchAgents/com.urvar.hr-server.plist`, label `com.urvar.hr-server`,
+`KeepAlive`+`RunAtLoad`). `APP_PASSWORD`/`DATABASE_URL` were set via `launchctl setenv` at the
+user-session level (the plist's own `EnvironmentVariables` block was empty). Local Postgres was
+[Postgres.app](https://postgresapp.com) (not Homebrew) — `pg_dump`/`psql` binaries lived at
+`/Applications/Postgres.app/Contents/Versions/16/bin/`, not on the default shell `PATH`.
+**Caution if ever resurrected:** `launchctl print gui/$(id -u)/com.urvar.hr-server` dumps the
+service's live environment, `APP_PASSWORD` included, in plaintext.
 
 There is no build step, no test suite, and no linter. The frontend is plain HTML/CSS/JS served
 as a static file — editing `public/index.html` and refreshing the browser is the full loop

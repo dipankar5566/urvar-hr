@@ -15,7 +15,7 @@ import os from 'os';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 const log = (...a) => console.log(`[${new Date().toISOString()}]`, ...a);
 const err = (...a) => console.error(`[${new Date().toISOString()}]`, ...a);
