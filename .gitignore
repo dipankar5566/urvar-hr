@@ -3,4 +3,4 @@ node_modules/
 .DS_Store
 data/
 backups/
-ecosystem.config.js
+ecosystem.config.cjs
