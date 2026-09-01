@@ -145,6 +145,13 @@ h1,h2,h3{line-height:1.25}
 .att-row.off{opacity:.72}
 .att-row.saving{opacity:.6;pointer-events:none}
 .att-extra{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:center}
+/* Settings page — named layout classes replacing the inline style="" positioning hacks that
+   made this page the most inline-style-heavy in the file */
+.settings-card{display:flex;flex-direction:column;gap:var(--sp-4)}
+.settings-card .att-extra{margin-top:0}
+.settings-card>.btn{align-self:flex-start}
+.shift-label{min-width:90px;font-weight:600;align-self:flex-end;padding-bottom:8px}
+.field-inline-action{align-self:flex-end}
 .field{display:flex;flex-direction:column;gap:4px}
 .field label{font-size:var(--fs-xs);font-weight:600;color:var(--text2)}
 .field.has-error input,.field.has-error select,.field.has-error textarea{border-color:var(--red)}
@@ -1652,7 +1659,7 @@ async function renderSettings(main){
 
   // holidays
   main.append(el('div',{class:'section-title'},'Company holidays'));
-  const hcard=el('div',{class:'card'});
+  const hcard=el('div',{class:'card settings-card'});
   const list=el('div',{class:'pill-list'});
   function drawH(){
     list.innerHTML='';
@@ -1668,18 +1675,18 @@ async function renderSettings(main){
   const hadd=el('button',{class:'btn sm'},'Add');
   hadd.addEventListener('click',async()=>{ if(!hn.value.trim()){toast('Enter a name','error');return;}
     const h=await post('/holidays',{date:hd.value,name:hn.value.trim()}); state.holidays.push(h); hn.value=''; drawH(); toast('Holiday added'); });
-  hcard.append(list, el('div',{class:'att-extra',style:'margin-top:14px'},
-    field('Date',hd), field('Name',hn), el('div',{style:'align-self:flex-end'},hadd)));
+  hcard.append(list, el('div',{class:'att-extra'},
+    field('Date',hd), field('Name',hn), el('div',{class:'field-inline-action'},hadd)));
   main.append(hcard); drawH();
 
   // shift timings
   main.append(el('div',{class:'section-title'},'Shift timings'));
   const s=state.settings.shifts; const f={};
-  const shiftCard=el('div',{class:'card'});
+  const shiftCard=el('div',{class:'card settings-card'});
   ['morning','afternoon','full'].forEach(k=>{
     f[k]={};
-    shiftCard.append(el('div',{class:'att-extra',style:'margin-bottom:6px'},
-      el('div',{style:'min-width:90px;font-weight:600;align-self:flex-end;padding-bottom:8px'}, s[k].label),
+    shiftCard.append(el('div',{class:'att-extra'},
+      el('div',{class:'shift-label'}, s[k].label),
       field('Start', f[k].start=el('input',{type:'time',value:s[k].start})),
       field('End', f[k].end=el('input',{type:'time',value:s[k].end}))));
   });
@@ -1688,13 +1695,13 @@ async function renderSettings(main){
     const shifts={}; ['morning','afternoon','full'].forEach(k=>shifts[k]={...s[k],start:f[k].start.value,end:f[k].end.value});
     state.settings=await put('/settings',{shifts}); toast('Shift timings saved');
   });
-  shiftCard.append(el('div',{style:'margin-top:10px'},ssave));
+  shiftCard.append(ssave);
   main.append(shiftCard);
 
   // company details — letterhead info for generated contracts/payslips
   main.append(el('div',{class:'section-title'},'Company details (for contracts & payslips)'));
   const co=state.settings.company||{}; const cf={};
-  const coCard=el('div',{class:'card'});
+  const coCard=el('div',{class:'card settings-card'});
   coCard.append(
     field('Company name', cf.companyName=el('input',{type:'text',value:co.companyName||''})),
     field('Company address', cf.companyAddress=el('textarea',{rows:'2'},co.companyAddress||'')),
@@ -1707,7 +1714,7 @@ async function renderSettings(main){
       signatoryName:cf.signatoryName.value.trim(),signatoryTitle:cf.signatoryTitle.value.trim()};
     state.settings=await put('/settings',{company}); toast('Company details saved');
   });
-  coCard.append(el('div',{style:'margin-top:10px'},cosave));
+  coCard.append(cosave);
   main.append(coCard);
 
   // employees link
