@@ -364,6 +364,7 @@ const NAV = [
   {id:'attendance',ico:'✓',  label:'Attendance'},
   {id:'employees', ico:'👥', label:'Employees'},
   {id:'leaves',    ico:'🏖', label:'Leaves'},
+  {id:'calendar',  ico:'📅', label:'Leave Calendar'},
   {id:'payments',  ico:'₹',  label:'Payments'},
   {id:'reports',   ico:'📈', label:'Reports'},
   {id:'settings',  ico:'⚙',  label:'Settings'},
@@ -544,6 +545,34 @@ function alertList(overdue, leaves, payments){
 }
 
 //──────────────────────────────────────────────────────────────────────────
+// Leave balance alerts — same shape/live-computed-never-stored approach as computeOverdue,
+// against each leave type's annualQuota (server.js LEAVE_TYPES; null = uncapped, skipped).
+//──────────────────────────────────────────────────────────────────────────
+function computeLeaveAlerts(leaves, year){
+  const items=[];
+  const types=(state.settings.leaveTypes||[]).filter(t=>t.annualQuota!=null);
+  state.employees.forEach(e=>{
+    types.forEach(ty=>{
+      const taken=leaves.filter(l=>l.employeeId===e.id && l.leaveType===ty.code && (l.startDate.startsWith(year)||l.endDate.startsWith(year))).reduce((s,l)=>s+l.days,0);
+      if(!taken) return;
+      const remaining=ty.annualQuota-taken;
+      if(remaining<0) items.push({employeeId:e.id, kind:'exceeded', text:`${e.name}: ${ty.code} leave exceeded — ${taken}/${ty.annualQuota} days taken`});
+      else if(remaining<=1) items.push({employeeId:e.id, kind:'low', text:`${e.name}: ${ty.code} leave — ${remaining} day${remaining===1?'':'s'} left of ${ty.annualQuota}`});
+    });
+  });
+  return items;
+}
+function leaveAlertList(items, leaves, payments){
+  return el('ul',{}, ...items.map(item=>{
+    const tag=el('span',{class:'badge',style:`flex-shrink:0;color:#fff;border-color:transparent;background:${item.kind==='exceeded'?'var(--red)':'var(--amber)'}`},
+      item.kind==='exceeded'?'Exceeded':'Low balance');
+    const li=el('li',{class:'clickable'}, tag, el('span',{},item.text));
+    li.addEventListener('click',()=>{ const e=empById(item.employeeId); if(e) employeeDetail(e, leaves, payments); });
+    return li;
+  }));
+}
+
+//──────────────────────────────────────────────────────────────────────────
 // Dashboard trend / highlight helpers (month-to-date only — future days excluded)
 //──────────────────────────────────────────────────────────────────────────
 // Daily + month-aggregate attendance rate. A worked single shift or a half_day status counts
@@ -641,6 +670,7 @@ async function navigate(page){
     else if(page==='attendance') await renderAttendance(main);
     else if(page==='employees') await renderEmployees(main);
     else if(page==='leaves') await renderLeaves(main);
+    else if(page==='calendar') await renderCalendar(main);
     else if(page==='payments') await renderPayments(main);
     else if(page==='reports') await renderReports(main);
     else if(page==='settings') await renderSettings(main);
@@ -1073,16 +1103,18 @@ async function renderEmployees(main){
       const acts=el('div',{class:'statusrow'});
       const view=el('button',{class:'btn sm secondary'},'Details');
       const edit=el('button',{class:'btn sm secondary'},'Edit');
+      const contract=el('button',{class:'btn sm secondary'},'Contract');
       const rm=el('button',{class:'btn sm ghost'},'🗑');
       view.addEventListener('click',()=>employeeDetail(e, leaves, payments));
       edit.addEventListener('click',()=>employeeModal(e));
+      contract.addEventListener('click',()=>window.open('/api/employees/'+e.id+'/contract','_blank','noopener'));
       rm.addEventListener('click',async()=>{
         if(await confirmDialog(`Delete ${e.name}? This does not remove their history records.`)){
           await del('/employees/'+e.id); state.employees=state.employees.filter(x=>x.id!==e.id);
           toast('Employee deleted'); draw(search.value);
         }
       });
-      acts.append(view,edit,rm); card.append(acts);
+      acts.append(view,edit,contract,rm); card.append(acts);
       wrap.append(card);
     });
   }
@@ -1090,7 +1122,8 @@ async function renderEmployees(main){
   draw('');
 }
 function employeeModal(emp){
-  const isEdit=!!emp; emp=emp||{name:'',role:'',weeklyOff:'Sunday',basicSalary:0,phone:'',joinDate:TODAY_ISO};
+  const isEdit=!!emp; emp=emp||{name:'',role:'',weeklyOff:'Sunday',basicSalary:0,phone:'',joinDate:TODAY_ISO,
+    address:'',pan:'',aadhaar:'',bankAccount:'',bankIfsc:''};
   const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   const f={};
   const body=el('div',{},
@@ -1102,13 +1135,22 @@ function employeeModal(emp){
     el('div',{class:'row2'},
       field('Phone', f.phone=el('input',{type:'text',value:emp.phone||''})),
       field('Join date', f.joinDate=el('input',{type:'date',value:emp.joinDate||TODAY_ISO}))),
+    field('Address (for contracts)', f.address=el('textarea',{rows:'2'},emp.address||'')),
+    el('div',{class:'row2'},
+      field('PAN', f.pan=el('input',{type:'text',value:emp.pan||''})),
+      field('Aadhaar', f.aadhaar=el('input',{type:'text',value:emp.aadhaar||''}))),
+    el('div',{class:'row2'},
+      field('Bank account no.', f.bankAccount=el('input',{type:'text',value:emp.bankAccount||''})),
+      field('IFSC', f.bankIfsc=el('input',{type:'text',value:emp.bankIfsc||''}))),
   );
   const save=el('button',{class:'btn'},isEdit?'Save changes':'Add employee');
   const cancel=el('button',{class:'btn secondary'},'Cancel'); cancel.addEventListener('click',closeModal);
   modal({title:isEdit?'Edit employee':'Add employee', body, footer:[cancel,save]});
   save.addEventListener('click',async()=>{
     const payload={name:f.name.value.trim(),role:f.role.value.trim(),weeklyOff:f.weeklyOff.value||null,
-      basicSalary:Number(f.basicSalary.value)||0,phone:f.phone.value.trim(),joinDate:f.joinDate.value};
+      basicSalary:Number(f.basicSalary.value)||0,phone:f.phone.value.trim(),joinDate:f.joinDate.value,
+      address:f.address.value.trim(),pan:f.pan.value.trim(),aadhaar:f.aadhaar.value.trim(),
+      bankAccount:f.bankAccount.value.trim(),bankIfsc:f.bankIfsc.value.trim()};
     if(!payload.name){toast('Name is required','error');return;}
     try{
       if(isEdit){ const u=await put('/employees/'+emp.id,payload); Object.assign(empById(emp.id),u); }
@@ -1171,7 +1213,7 @@ function mergeAttendanceLeaves(leaves, attendance){
     }));
 }
 async function renderLeaves(main){
-  const [leaves, attendance] = await Promise.all([get('/leaves'), get('/attendance?status=on_leave')]);
+  const [leaves, attendance, payments] = await Promise.all([get('/leaves'), get('/attendance?status=on_leave'), get('/payments')]);
   state.leaves = leaves;
   const allLeaves=[...leaves, ...mergeAttendanceLeaves(leaves, attendance)];
   main.innerHTML='';
@@ -1180,6 +1222,12 @@ async function renderLeaves(main){
   const add=el('button',{class:'btn'},'＋ Add leave');
   add.addEventListener('click',()=>leaveModal());
   head.append(add); main.append(head);
+
+  const leaveAlerts=computeLeaveAlerts(allLeaves, TODAY_ISO.slice(0,4));
+  const alertBox=el('div',{class:'alert'+(leaveAlerts.length?'':' empty')},
+    el('span',{class:'ico'},svgIco('warning')),
+    el('div',{}, el('strong',{},'Leave balance'), leaveAlertList(leaveAlerts, allLeaves, payments)));
+  main.append(alertBox);
 
   // filters
   const fEmp=select([['','All employees'],...state.employees.map(e=>[e.id,e.name])],'');
@@ -1259,7 +1307,9 @@ function annualLeaveMatrix(year, list){
     types.forEach(ty=>{
       const d=list.filter(l=>l.employeeId===e.id && l.leaveType===ty.code && (l.startDate.startsWith(year)||l.endDate.startsWith(year))).reduce((s,l)=>s+l.days,0);
       total+=d;
-      tr.append(el('td',{class:'center',style:d?`background:${ty.color}`:''}, d||'—'));
+      const over=ty.annualQuota!=null && d>ty.annualQuota;
+      const cellText = !d ? '—' : (ty.annualQuota!=null ? `${d}/${ty.annualQuota}` : String(d));
+      tr.append(el('td',{class:'center',style:(d?`background:${ty.color};`:'')+(over?'color:var(--red);font-weight:700':'')}, cellText));
     });
     tr.append(el('td',{class:'center',style:'font-weight:700'}, total||'—'));
     tb.append(tr);
@@ -1292,6 +1342,51 @@ function leaveModal(lv){
     try{ if(isEdit) await put('/leaves/'+lv.id,payload); else await post('/leaves',payload);
       closeModal(); toast('Leave saved'); navigate('leaves'); }catch(e){toast(e.message,'error');}
   });
+}
+
+//──────────────────────────────────────────────────────────────────────────
+// PAGE: Leave Calendar — forward-looking (or any month) planning view. Reuses the reportGrid
+// employee×day grid styling (.rgrid/.rcell, GRID_COLOR) rather than a traditional calendar-box
+// layout, since attendance status doesn't apply to future/unmarked days — only holidays,
+// weekly-off and leave (tracker + attendance-marked, merged the same way renderLeaves does).
+//──────────────────────────────────────────────────────────────────────────
+async function renderCalendar(main){
+  const [holidays, leaves, attLeaves] = await Promise.all([get('/holidays'), get('/leaves'), get('/attendance?status=on_leave')]);
+  state.holidays = holidays; state.leaves = leaves;
+  const allLeaves=[...leaves, ...mergeAttendanceLeaves(leaves, attLeaves)];
+  main.innerHTML='';
+  main.append(el('div',{class:'page-head'}, el('h1',{},'Leave Calendar')));
+
+  const mInput=el('input',{type:'month',value:TODAY_ISO.slice(0,7),style:'max-width:190px'});
+  main.append(el('div',{style:'margin-bottom:14px'}, field('Month',mInput)));
+  const out=el('div',{}); main.append(out);
+  const legend=el('div',{class:'tiny muted',style:'margin-top:8px'},'H Holiday · · Weekly off · leave codes shown directly');
+
+  function draw(){
+    const month=mInput.value;
+    const daysInMonth=new Date(Number(month.slice(0,4)), Number(month.slice(5,7)), 0).getDate();
+    const days=Array.from({length:daysInMonth},(_,i)=>`${month}-${String(i+1).padStart(2,'0')}`);
+    const t=el('table',{class:'rgrid'});
+    t.append(el('thead',{}, el('tr',{}, el('th',{class:'name'},'Employee'), ...days.map(d=>el('th',{},d.slice(8))))));
+    const tb=el('tbody',{});
+    state.employees.forEach(emp=>{
+      const tr=el('tr',{}, el('td',{class:'name'},emp.name));
+      days.forEach(d=>{
+        const h=holidays.find(x=>x.date===d);
+        const lv=allLeaves.find(l=>l.employeeId===emp.id && l.startDate<=d && d<=l.endDate);
+        let bg='#fff', txt='', title='';
+        if(h){ bg=GRID_COLOR.holiday; txt='H'; title=h.name; }
+        else if(lv){ bg=leaveColor(lv.leaveType); txt=lv.leaveType; title=leaveTypeName(lv.leaveType)||''; }
+        else if(isWeeklyOff(emp,d)){ bg=GRID_COLOR.weekly_off; txt='·'; title='Weekly off'; }
+        tr.append(el('td',{class:'rcell',style:`background:${bg}`,title}, txt));
+      });
+      tb.append(tr);
+    });
+    t.append(tb);
+    out.innerHTML=''; out.append(wideTableWrap(t), legend);
+  }
+  mInput.addEventListener('change',draw);
+  draw();
 }
 
 //──────────────────────────────────────────────────────────────────────────
@@ -1350,8 +1445,7 @@ function salaryCalcTable(rep, payments){
 }
 function paymentsTable(list, withActions){
   const t=el('table',{class:'cardify'});
-  const heads=['Employee','Work month','Paid date','Amount','Type','Balance','Due date','Notes'];
-  if(withActions) heads.push('');
+  const heads=['Employee','Work month','Paid date','Amount','Type','Balance','Due date','Notes',''];
   t.append(el('thead',{}, el('tr',{}, ...heads.map(h=>el('th',{},h)))));
   const tb=el('tbody',{});
   list.forEach(p=>{
@@ -1364,14 +1458,18 @@ function paymentsTable(list, withActions){
       el('td',{class:'right','data-label':'Balance',style:overdue?'color:var(--red);font-weight:700':''}, p.balance>0?money(p.balance):'—'),
       el('td',{'data-label':'Due date',style:overdue?'color:var(--red);font-weight:600':''}, p.dueDate?dDisp(p.dueDate):'—'),
       el('td',{'data-label':'Notes'},p.notes||'—'));
+    const td=el('td',{});
+    const slip=el('button',{class:'btn sm ghost'},'Payslip');
+    slip.addEventListener('click',()=>window.open('/api/payments/'+p.id+'/payslip','_blank','noopener'));
+    td.append(slip);
     if(withActions){
-      const td=el('td',{});
       const ed=el('button',{class:'btn sm ghost'},'✎');
       ed.addEventListener('click',()=>paymentEditModal(p));
       const rm=el('button',{class:'btn sm ghost'},'🗑');
       rm.addEventListener('click',async()=>{ if(await confirmDialog(`Delete the ${p.workMonth} payment for ${(empById(p.employeeId)||{}).name||''}?`)){ try{ await del('/payments/'+p.id); toast('Payment deleted'); navigate('payments'); }catch(err){ toast(err.message,'error'); } }});
-      td.append(ed,rm); tr.append(td);
+      td.append(ed,rm);
     }
+    tr.append(td);
     tb.append(tr);
   });
   t.append(tb);
@@ -1587,6 +1685,25 @@ async function renderSettings(main){
   });
   shiftCard.append(el('div',{style:'margin-top:10px'},ssave));
   main.append(shiftCard);
+
+  // company details — letterhead info for generated contracts/payslips
+  main.append(el('div',{class:'section-title'},'Company details (for contracts & payslips)'));
+  const co=state.settings.company||{}; const cf={};
+  const coCard=el('div',{class:'card'});
+  coCard.append(
+    field('Company name', cf.companyName=el('input',{type:'text',value:co.companyName||''})),
+    field('Company address', cf.companyAddress=el('textarea',{rows:'2'},co.companyAddress||'')),
+    el('div',{class:'row2'},
+      field('Authorized signatory name', cf.signatoryName=el('input',{type:'text',value:co.signatoryName||''})),
+      field('Signatory title', cf.signatoryTitle=el('input',{type:'text',value:co.signatoryTitle||''}))));
+  const cosave=el('button',{class:'btn sm'},'Save company details');
+  cosave.addEventListener('click',async()=>{
+    const company={companyName:cf.companyName.value.trim(),companyAddress:cf.companyAddress.value.trim(),
+      signatoryName:cf.signatoryName.value.trim(),signatoryTitle:cf.signatoryTitle.value.trim()};
+    state.settings=await put('/settings',{company}); toast('Company details saved');
+  });
+  coCard.append(el('div',{style:'margin-top:10px'},cosave));
+  main.append(coCard);
 
   // employees link
   main.append(el('div',{class:'section-title'},'Employees'));

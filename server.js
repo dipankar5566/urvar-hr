@@ -21,15 +21,19 @@ const log = (...a) => console.log(`[${new Date().toISOString()}]`, ...a);
 const err = (...a) => console.error(`[${new Date().toISOString()}]`, ...a);
 
 // ── Reference data ────────────────────────────────────────────────────────
+// annualQuota is the yearly allowance the client uses for balance display and low/exceeded
+// alerts (see public/index.html annualLeaveMatrix/computeLeaveAlerts). null = uncapped —
+// used for LWP/AL/HD, which aren't real entitlements. Defaults below are a starting policy,
+// not a legal requirement; edit freely.
 const LEAVE_TYPES = [
-  { code: 'SL',  name: 'Sick Leave',        paid: 'yes',     color: '#FFC7CE' },
-  { code: 'ML',  name: 'Medical Leave',     paid: 'yes',     color: '#FFDAB9' },
-  { code: 'PL',  name: 'Personal Leave',    paid: 'yes',     color: '#E8DAEF' },
-  { code: 'LWP', name: 'Leave Without Pay', paid: 'no',      color: '#FFEB9C' },
-  { code: 'AL',  name: 'Adjusted Leave',    paid: 'yes',     color: '#D9E1F2' },
-  { code: 'PUJ', name: 'Puja Leave',        paid: 'yes',     color: '#D5F5E3' },
-  { code: 'BRV', name: 'Bereavement',       paid: 'yes',     color: '#F2F3F4' },
-  { code: 'HD',  name: 'Half Day',          paid: 'partial', color: '#FCE4D6' },
+  { code: 'SL',  name: 'Sick Leave',        paid: 'yes',     color: '#FFC7CE', annualQuota: 12 },
+  { code: 'ML',  name: 'Medical Leave',     paid: 'yes',     color: '#FFDAB9', annualQuota: 7 },
+  { code: 'PL',  name: 'Personal Leave',    paid: 'yes',     color: '#E8DAEF', annualQuota: 7 },
+  { code: 'LWP', name: 'Leave Without Pay', paid: 'no',      color: '#FFEB9C', annualQuota: null },
+  { code: 'AL',  name: 'Adjusted Leave',    paid: 'yes',     color: '#D9E1F2', annualQuota: null },
+  { code: 'PUJ', name: 'Puja Leave',        paid: 'yes',     color: '#D5F5E3', annualQuota: null },
+  { code: 'BRV', name: 'Bereavement',       paid: 'yes',     color: '#F2F3F4', annualQuota: null },
+  { code: 'HD',  name: 'Half Day',          paid: 'partial', color: '#FCE4D6', annualQuota: null },
 ];
 
 // (Unpaid-day weighting lives with the salary helpers — see unpaidWeight below.)
@@ -56,6 +60,8 @@ async function q(text, params) {
 const mapEmployee = (r) => ({
   id: r.id, name: r.name, role: r.role, weeklyOff: r.weekly_off,
   basicSalary: Number(r.basic_salary), phone: r.phone, joinDate: r.join_date,
+  address: r.address, pan: r.pan, aadhaar: r.aadhaar,
+  bankAccount: r.bank_account, bankIfsc: r.bank_ifsc,
 });
 const mapAttendance = (r) => ({
   id: r.id, employeeId: r.employee_id, date: r.date, status: r.status,
@@ -397,13 +403,18 @@ app.get('/api/employees', wrap(async (req, res) => {
 }));
 
 app.post('/api/employees', wrap(async (req, res) => {
-  const { name, role = '', weeklyOff = 'Sunday', basicSalary = 0, phone = '', joinDate = format(new Date(), 'yyyy-MM-dd') } = req.body;
+  const {
+    name, role = '', weeklyOff = 'Sunday', basicSalary = 0, phone = '', joinDate = format(new Date(), 'yyyy-MM-dd'),
+    address = '', pan = '', aadhaar = '', bankAccount = '', bankIfsc = '',
+  } = req.body;
   if (!name) return fail(res, 'name is required');
   const rows = await q(
-    `INSERT INTO employees (id, name, role, weekly_off, basic_salary, phone, join_date)
-     VALUES ('EMP' || lpad(nextval('employee_id_seq')::text, 3, '0'), $1,$2,$3,$4,$5,$6)
+    `INSERT INTO employees (id, name, role, weekly_off, basic_salary, phone, join_date,
+       address, pan, aadhaar, bank_account, bank_ifsc)
+     VALUES ('EMP' || lpad(nextval('employee_id_seq')::text, 3, '0'), $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
      RETURNING *`,
-    [name, role, weeklyOff || null, Number(basicSalary) || 0, phone, joinDate]
+    [name, role, weeklyOff || null, Number(basicSalary) || 0, phone, joinDate,
+     address, pan, aadhaar, bankAccount, bankIfsc]
   );
   ok(res, mapEmployee(rows[0]));
 }));
@@ -412,17 +423,24 @@ app.put('/api/employees/:id', wrap(async (req, res) => {
   const existingRows = await q('SELECT * FROM employees WHERE id = $1', [req.params.id]);
   if (!existingRows.length) return fail(res, 'Employee not found', 404);
   const emp = mapEmployee(existingRows[0]);
-  const { name, role, weeklyOff, basicSalary, phone, joinDate } = req.body;
+  const { name, role, weeklyOff, basicSalary, phone, joinDate, address, pan, aadhaar, bankAccount, bankIfsc } = req.body;
   if (name !== undefined) emp.name = name;
   if (role !== undefined) emp.role = role;
   if (weeklyOff !== undefined) emp.weeklyOff = weeklyOff || null;
   if (basicSalary !== undefined) emp.basicSalary = Number(basicSalary) || 0;
   if (phone !== undefined) emp.phone = phone;
   if (joinDate !== undefined) emp.joinDate = joinDate;
+  if (address !== undefined) emp.address = address;
+  if (pan !== undefined) emp.pan = pan;
+  if (aadhaar !== undefined) emp.aadhaar = aadhaar;
+  if (bankAccount !== undefined) emp.bankAccount = bankAccount;
+  if (bankIfsc !== undefined) emp.bankIfsc = bankIfsc;
   const rows = await q(
-    `UPDATE employees SET name=$2, role=$3, weekly_off=$4, basic_salary=$5, phone=$6, join_date=$7
+    `UPDATE employees SET name=$2, role=$3, weekly_off=$4, basic_salary=$5, phone=$6, join_date=$7,
+       address=$8, pan=$9, aadhaar=$10, bank_account=$11, bank_ifsc=$12
      WHERE id=$1 RETURNING *`,
-    [emp.id, emp.name, emp.role, emp.weeklyOff, emp.basicSalary, emp.phone, emp.joinDate]
+    [emp.id, emp.name, emp.role, emp.weeklyOff, emp.basicSalary, emp.phone, emp.joinDate,
+     emp.address, emp.pan, emp.aadhaar, emp.bankAccount, emp.bankIfsc]
   );
   ok(res, mapEmployee(rows[0]));
 }));
@@ -431,6 +449,91 @@ app.delete('/api/employees/:id', wrap(async (req, res) => {
   const rows = await q('DELETE FROM employees WHERE id = $1 RETURNING *', [req.params.id]);
   if (!rows.length) return fail(res, 'Employee not found', 404);
   ok(res, mapEmployee(rows[0]));
+}));
+
+// Printable documents (contract, payslip) — server-rendered standalone HTML pages, same
+// template-literal-returning-function shape as loginPage() above, viewed via window.open()
+// and turned into a PDF by the owner's browser print dialog (no PDF library dependency).
+const ESCAPE_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESCAPE_MAP[c]);
+const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+const PRINT_STYLE = `
+  body { font-family: Georgia, 'Times New Roman', serif; color: #1B3A4B; max-width: 720px; margin: 40px auto; padding: 0 24px; line-height: 1.6; }
+  h1 { font-size: 20px; text-align: center; margin: 0 0 4px; }
+  .sub { text-align: center; color: #6B6255; font-size: 13px; margin-bottom: 20px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #6B6255;
+       border-bottom: 1px solid #E2DDD4; padding-bottom: 4px; margin-top: 26px; }
+  .row { display: flex; gap: 20px; margin: 5px 0; }
+  .row .label { width: 170px; color: #6B6255; flex-shrink: 0; }
+  .blank { color: #999; font-style: italic; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  td { padding: 5px 0; font-size: 14px; }
+  td.label { color: #6B6255; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.total td { border-top: 1px solid #1B3A4B; font-weight: bold; padding-top: 9px; }
+  .sig { display: flex; justify-content: space-between; margin-top: 56px; }
+  .sig div { width: 45%; font-size: 13px; }
+  .sig .line { border-top: 1px solid #1B3A4B; margin-top: 48px; padding-top: 6px; }
+  .no-print { text-align: center; margin: 20px 0; }
+  .no-print button { padding: 8px 20px; background: #1B3A4B; color: #fff; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; }
+  @media print { .no-print { display: none; } body { margin: 0; } }
+  @page { size: A4; margin: 20mm; }
+`;
+const blankField = (v) => (v ? esc(v) : '<span class="blank">Not on file</span>');
+
+function contractHtml(emp, company) {
+  const c = company || {};
+  const companyName = c.companyName || 'Urvar Natural Private Limited';
+  return `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Employment Contract — ${esc(emp.name)}</title>
+<style>${PRINT_STYLE}</style></head>
+<body>
+  <div class="no-print"><button onclick="window.print()">Print / Save as PDF</button></div>
+  <h1>${esc(companyName)}</h1>
+  <div class="sub">${blankField(c.companyAddress)}</div>
+  <h1 style="margin-top:24px;">Employment Contract</h1>
+  <p>This agreement is made between <strong>${esc(companyName)}</strong> ("the Company") and
+  <strong>${esc(emp.name)}</strong> ("the Employee") on the terms set out below.</p>
+
+  <h2>Employee Details</h2>
+  <div class="row"><div class="label">Employee ID</div><div>${esc(emp.id)}</div></div>
+  <div class="row"><div class="label">Name</div><div>${esc(emp.name)}</div></div>
+  <div class="row"><div class="label">Address</div><div>${blankField(emp.address)}</div></div>
+  <div class="row"><div class="label">PAN</div><div>${blankField(emp.pan)}</div></div>
+  <div class="row"><div class="label">Aadhaar</div><div>${blankField(emp.aadhaar)}</div></div>
+  <div class="row"><div class="label">Bank Account</div><div>${blankField(emp.bankAccount)}</div></div>
+  <div class="row"><div class="label">IFSC</div><div>${blankField(emp.bankIfsc)}</div></div>
+
+  <h2>Terms of Employment</h2>
+  <div class="row"><div class="label">Designation</div><div>${blankField(emp.role)}</div></div>
+  <div class="row"><div class="label">Date of Joining</div><div>${esc(emp.joinDate)}</div></div>
+  <div class="row"><div class="label">Weekly Off</div><div>${emp.weeklyOff ? esc(emp.weeklyOff) : 'As per Company schedule'}</div></div>
+  <div class="row"><div class="label">Basic Salary</div><div>${inr(emp.basicSalary)} per month, payable as per Company payroll policy</div></div>
+
+  <h2>Termination</h2>
+  <p>Either party may terminate this employment by giving 30 (thirty) days' written notice, or
+  payment in lieu thereof, except in cases of misconduct where the Company may terminate
+  employment with immediate effect.</p>
+
+  <h2>Confidentiality</h2>
+  <p>The Employee agrees to keep confidential all business, financial, and operational
+  information of the Company, both during and after the term of employment, and not to
+  disclose such information to any third party without the Company's prior written consent.</p>
+
+  <div class="sig">
+    <div><div class="line">${blankField(c.signatoryName)}<br>${esc(c.signatoryTitle || 'Authorized Signatory')}, for the Company</div></div>
+    <div><div class="line">${esc(emp.name)}<br>Employee — Signature &amp; Date</div></div>
+  </div>
+</body></html>`;
+}
+
+app.get('/api/employees/:id/contract', wrap(async (req, res) => {
+  const rows = await q('SELECT * FROM employees WHERE id = $1', [req.params.id]);
+  if (!rows.length) return fail(res, 'Employee not found', 404);
+  const emp = mapEmployee(rows[0]);
+  const settingsRows = await q('SELECT company FROM settings WHERE id = true');
+  res.send(contractHtml(emp, settingsRows[0]?.company));
 }));
 
 // ── Leaves ─────────────────────────────────────────────────────────────────
@@ -546,6 +649,63 @@ app.delete('/api/payments/:id', wrap(async (req, res) => {
   const rows = await q('DELETE FROM payments WHERE id = $1 RETURNING *', [req.params.id]);
   if (!rows.length) return fail(res, 'Payment not found', 404);
   ok(res, mapPayment(rows[0]));
+}));
+
+// Payslip — renders the STORED payment row only, never recomputed via computeSalary().
+// Payment records are frozen snapshots of what was actually paid (see CLAUDE.md); a payslip
+// must match that historical record exactly, even if attendance/leave data changes later.
+function payslipHtml(payment, emp, company) {
+  const c = company || {};
+  const companyName = c.companyName || 'Urvar Natural Private Limited';
+  return `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payslip — ${esc(emp.name)} — ${esc(payment.workMonth)}</title>
+<style>${PRINT_STYLE}</style></head>
+<body>
+  <div class="no-print"><button onclick="window.print()">Print / Save as PDF</button></div>
+  <h1>${esc(companyName)}</h1>
+  <div class="sub">${blankField(c.companyAddress)}</div>
+  <h1 style="margin-top:24px;">Payslip — ${esc(payment.workMonth)}</h1>
+
+  <h2>Employee</h2>
+  <table>
+    <tr><td class="label">Employee ID</td><td>${esc(emp.id)}</td></tr>
+    <tr><td class="label">Name</td><td>${esc(emp.name)}</td></tr>
+    <tr><td class="label">Designation</td><td>${blankField(emp.role)}</td></tr>
+    <tr><td class="label">Bank Account</td><td>${blankField(emp.bankAccount)}${emp.bankIfsc ? ' (IFSC ' + esc(emp.bankIfsc) + ')' : ''}</td></tr>
+  </table>
+
+  <h2>Salary Details</h2>
+  <table>
+    <tr><td class="label">Basic Salary</td><td class="num">${inr(payment.basicSalary)}</td></tr>
+    <tr><td class="label">Phone Recharge</td><td class="num">${inr(payment.phoneRecharge)}</td></tr>
+    <tr><td class="label">Gross Salary</td><td class="num">${inr(payment.grossSalary)}</td></tr>
+    <tr><td class="label">Leave / Deduction Days</td><td class="num">${payment.leaveDays}</td></tr>
+    <tr><td class="label">Deductions</td><td class="num">−${inr(payment.deductions)}</td></tr>
+    <tr class="total"><td>Net Salary</td><td class="num">${inr(payment.netSalary)}</td></tr>
+    <tr><td class="label">Amount Paid</td><td class="num">${inr(payment.amountPaid)}</td></tr>
+    ${payment.paymentType === 'partial'
+      ? `<tr><td class="label">Balance Due</td><td class="num">${inr(payment.balance)}${payment.dueDate ? ' by ' + esc(payment.dueDate) : ''}</td></tr>`
+      : ''}
+  </table>
+
+  <h2>Payment</h2>
+  <table>
+    <tr><td class="label">Paid On</td><td>${esc(payment.paidDate)}</td></tr>
+    <tr><td class="label">Payment Type</td><td>${payment.paymentType === 'partial' ? 'Partial' : 'Full'}</td></tr>
+    ${payment.notes ? `<tr><td class="label">Notes</td><td>${esc(payment.notes)}</td></tr>` : ''}
+  </table>
+</body></html>`;
+}
+
+app.get('/api/payments/:id/payslip', wrap(async (req, res) => {
+  const rows = await q('SELECT * FROM payments WHERE id = $1', [req.params.id]);
+  if (!rows.length) return fail(res, 'Payment not found', 404);
+  const payment = mapPayment(rows[0]);
+  const empRows = await q('SELECT * FROM employees WHERE id = $1', [payment.employeeId]);
+  const emp = mapEmployee(empRows[0]);
+  const settingsRows = await q('SELECT company FROM settings WHERE id = true');
+  res.send(payslipHtml(payment, emp, settingsRows[0]?.company));
 }));
 
 // ── Reports ────────────────────────────────────────────────────────────────

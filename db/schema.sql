@@ -10,8 +10,23 @@ CREATE TABLE IF NOT EXISTS employees (
   weekly_off    TEXT,                            -- weekday name or NULL
   basic_salary  NUMERIC(12,2) NOT NULL DEFAULT 0,
   phone         TEXT NOT NULL DEFAULT '',
-  join_date     DATE NOT NULL
+  join_date     DATE NOT NULL,
+  address       TEXT NOT NULL DEFAULT '',        -- contract/payslip fields, added for
+  pan           TEXT NOT NULL DEFAULT '',        -- employment-contract generation. Owner
+  aadhaar       TEXT NOT NULL DEFAULT '',        -- explicitly chose to store full Aadhaar
+  bank_account  TEXT NOT NULL DEFAULT '',        -- numbers despite the Aadhaar Act's storage
+  bank_ifsc     TEXT NOT NULL DEFAULT ''         -- restrictions on private entities.
 );
+
+-- No migration framework in this repo — schema.sql is applied directly and repeatedly
+-- (psql -f db/schema.sql). These ADD COLUMN IF NOT EXISTS statements are no-ops on a fresh
+-- install (the CREATE TABLE above already has the columns) but are what actually mutate an
+-- existing live database when schema.sql is re-run.
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS address      TEXT NOT NULL DEFAULT '';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS pan          TEXT NOT NULL DEFAULT '';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS aadhaar      TEXT NOT NULL DEFAULT '';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS bank_account TEXT NOT NULL DEFAULT '';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS bank_ifsc    TEXT NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS attendance (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
