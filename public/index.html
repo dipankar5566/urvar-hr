@@ -160,9 +160,14 @@ textarea{resize:vertical;min-height:38px}
   background:linear-gradient(to right, transparent, var(--surface));pointer-events:none}
 .swipe-hint{display:none}
 table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+th,td{padding:var(--sp-3) var(--sp-4);text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
 th{background:var(--surface2);font-weight:600;font-size:12.5px;color:var(--text2);position:sticky;top:0}
 tr:last-child td{border-bottom:none}
+/* zebra/hover on plain data tables — .rgrid's cells already carry their own inline status
+   background per td (see cellFor()), which paints over any row-level tint, so it's excluded
+   mainly for clarity rather than necessity */
+table:not(.rgrid) tbody tr:nth-child(even){background:var(--surface2)}
+table:not(.rgrid) tbody tr:hover{background:var(--border)}
 .lt-cell{padding:2px 8px;border-radius:6px;font-weight:600;font-size:12.5px}
 .right{text-align:right}
 .center{text-align:center}
@@ -305,6 +310,10 @@ tr:last-child td{border-bottom:none}
   .cardify,.cardify tbody,.cardify tr,.cardify td{display:block;width:100%}
   .cardify tr{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:10px;
     padding:var(--sp-3) var(--sp-4);box-shadow:var(--shadow)}
+  /* stacked cards stay a uniform surface color — desktop zebra striping (table:not(.rgrid)
+     tbody tr:nth-child(even)) is a higher-specificity match, so it must be reset explicitly
+     here rather than relying on cascade order alone */
+  table.cardify tbody tr:nth-child(even){background:var(--surface)}
   .cardify td{border-bottom:1px solid var(--surface2);padding:8px 0;white-space:normal;
     display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:right}
   .cardify tr td:last-child{border-bottom:none}
