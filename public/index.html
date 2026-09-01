@@ -364,7 +364,6 @@ const NAV = [
   {id:'attendance',ico:'✓',  label:'Attendance'},
   {id:'employees', ico:'👥', label:'Employees'},
   {id:'leaves',    ico:'🏖', label:'Leaves'},
-  {id:'calendar',  ico:'📅', label:'Leave Calendar'},
   {id:'payments',  ico:'₹',  label:'Payments'},
   {id:'reports',   ico:'📈', label:'Reports'},
   {id:'settings',  ico:'⚙',  label:'Settings'},
@@ -670,7 +669,6 @@ async function navigate(page){
     else if(page==='attendance') await renderAttendance(main);
     else if(page==='employees') await renderEmployees(main);
     else if(page==='leaves') await renderLeaves(main);
-    else if(page==='calendar') await renderCalendar(main);
     else if(page==='payments') await renderPayments(main);
     else if(page==='reports') await renderReports(main);
     else if(page==='settings') await renderSettings(main);
@@ -1342,51 +1340,6 @@ function leaveModal(lv){
     try{ if(isEdit) await put('/leaves/'+lv.id,payload); else await post('/leaves',payload);
       closeModal(); toast('Leave saved'); navigate('leaves'); }catch(e){toast(e.message,'error');}
   });
-}
-
-//──────────────────────────────────────────────────────────────────────────
-// PAGE: Leave Calendar — forward-looking (or any month) planning view. Reuses the reportGrid
-// employee×day grid styling (.rgrid/.rcell, GRID_COLOR) rather than a traditional calendar-box
-// layout, since attendance status doesn't apply to future/unmarked days — only holidays,
-// weekly-off and leave (tracker + attendance-marked, merged the same way renderLeaves does).
-//──────────────────────────────────────────────────────────────────────────
-async function renderCalendar(main){
-  const [holidays, leaves, attLeaves] = await Promise.all([get('/holidays'), get('/leaves'), get('/attendance?status=on_leave')]);
-  state.holidays = holidays; state.leaves = leaves;
-  const allLeaves=[...leaves, ...mergeAttendanceLeaves(leaves, attLeaves)];
-  main.innerHTML='';
-  main.append(el('div',{class:'page-head'}, el('h1',{},'Leave Calendar')));
-
-  const mInput=el('input',{type:'month',value:TODAY_ISO.slice(0,7),style:'max-width:190px'});
-  main.append(el('div',{style:'margin-bottom:14px'}, field('Month',mInput)));
-  const out=el('div',{}); main.append(out);
-  const legend=el('div',{class:'tiny muted',style:'margin-top:8px'},'H Holiday · · Weekly off · leave codes shown directly');
-
-  function draw(){
-    const month=mInput.value;
-    const daysInMonth=new Date(Number(month.slice(0,4)), Number(month.slice(5,7)), 0).getDate();
-    const days=Array.from({length:daysInMonth},(_,i)=>`${month}-${String(i+1).padStart(2,'0')}`);
-    const t=el('table',{class:'rgrid'});
-    t.append(el('thead',{}, el('tr',{}, el('th',{class:'name'},'Employee'), ...days.map(d=>el('th',{},d.slice(8))))));
-    const tb=el('tbody',{});
-    state.employees.forEach(emp=>{
-      const tr=el('tr',{}, el('td',{class:'name'},emp.name));
-      days.forEach(d=>{
-        const h=holidays.find(x=>x.date===d);
-        const lv=allLeaves.find(l=>l.employeeId===emp.id && l.startDate<=d && d<=l.endDate);
-        let bg='#fff', txt='', title='';
-        if(h){ bg=GRID_COLOR.holiday; txt='H'; title=h.name; }
-        else if(lv){ bg=leaveColor(lv.leaveType); txt=lv.leaveType; title=leaveTypeName(lv.leaveType)||''; }
-        else if(isWeeklyOff(emp,d)){ bg=GRID_COLOR.weekly_off; txt='·'; title='Weekly off'; }
-        tr.append(el('td',{class:'rcell',style:`background:${bg}`,title}, txt));
-      });
-      tb.append(tr);
-    });
-    t.append(tb);
-    out.innerHTML=''; out.append(wideTableWrap(t), legend);
-  }
-  mInput.addEventListener('change',draw);
-  draw();
 }
 
 //──────────────────────────────────────────────────────────────────────────
