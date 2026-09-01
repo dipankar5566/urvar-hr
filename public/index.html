@@ -147,6 +147,8 @@ h1,h2,h3{line-height:1.25}
 .att-extra{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:center}
 .field{display:flex;flex-direction:column;gap:4px}
 .field label{font-size:var(--fs-xs);font-weight:600;color:var(--text2)}
+.field.has-error input,.field.has-error select,.field.has-error textarea{border-color:var(--red)}
+.field-error{color:var(--red);font-size:var(--fs-xs);margin-top:2px}
 input[type=text],input[type=number],input[type=date],input[type=month],input[type=time],select,textarea{
   background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;width:100%;outline:none;
   font-size:16px;min-height:44px} /* 16px stops iOS focus auto-zoom; 44px = Apple touch-target minimum */
@@ -1197,7 +1199,8 @@ function employeeModal(emp){
       basicSalary:Number(f.basicSalary.value)||0,phone:f.phone.value.trim(),joinDate:f.joinDate.value,
       address:f.address.value.trim(),pan:f.pan.value.trim(),aadhaar:f.aadhaar.value.trim(),
       bankAccount:f.bankAccount.value.trim(),bankIfsc:f.bankIfsc.value.trim()};
-    if(!payload.name){toast('Name is required','error');return;}
+    clearFieldError(f.name);
+    if(!payload.name){setFieldError(f.name,'Name is required');toast('Name is required','error');return;}
     try{
       if(isEdit){ const u=await put('/employees/'+emp.id,payload); Object.assign(empById(emp.id),u); }
       else { const u=await post('/employees',payload); state.employees.push(u); }
@@ -1384,7 +1387,8 @@ function leaveModal(lv){
   modal({title:isEdit?'Edit leave':'Add leave', body, footer:[cancel,save]});
   save.addEventListener('click',async()=>{
     const payload={employeeId:f.emp.value,startDate:f.start.value,endDate:f.end.value,leaveType:f.lt.value,days:Number(f.days.value),notes:f.notes.value.trim()};
-    if(payload.endDate<payload.startDate){toast('End date is before start date','error');return;}
+    clearFieldError(f.end);
+    if(payload.endDate<payload.startDate){setFieldError(f.end,'End date is before start date');toast('End date is before start date','error');return;}
     try{ if(isEdit) await put('/leaves/'+lv.id,payload); else await post('/leaves',payload);
       closeModal(); toast('Leave saved'); navigate('leaves'); }catch(e){toast(e.message,'error');}
   });
@@ -1717,6 +1721,20 @@ async function renderSettings(main){
 // Small form helpers
 //──────────────────────────────────────────────────────────────────────────
 function field(label, control){ return el('div',{class:'field'}, el('label',{},label), control); }
+// Inline validation-error display for a field's control (input/select/textarea) — walks up to
+// the .field wrapper `field()` produces, so call sites just pass the control they already have.
+function setFieldError(control, message){
+  const f=control.closest('.field'); if(!f) return;
+  f.classList.add('has-error');
+  let msg=f.querySelector('.field-error');
+  if(!msg){ msg=el('div',{class:'field-error'}); f.append(msg); }
+  msg.textContent=message;
+}
+function clearFieldError(control){
+  const f=control.closest('.field'); if(!f) return;
+  f.classList.remove('has-error');
+  const msg=f.querySelector('.field-error'); if(msg) msg.remove();
+}
 function select(options, value){
   const s=el('select',{});
   options.forEach(([v,l])=>{ const o=el('option',{value:v},l); if(String(v)===String(value))o.selected=true; s.append(o); });
