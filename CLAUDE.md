@@ -88,13 +88,22 @@ Three things, deliberately kept simple:
   offline reads), `toast()`, `modal()/confirmDialog()`, `effectiveStatus()`, `fuzzyMatch()`.
   Unchanged by the Postgres migration — talks only to the `/api/*` REST layer. `:root` also
   carries a spacing/elevation/radius/motion token scale (`--sp-*`, `--shadow-sm/md/lg`,
-  `--radius-sm/lg`, `--ease`/`--dur-*`) added alongside the original palette vars — reuse these
-  for any new spacing/shadow/timing value rather than hand-rolling a new pixel/duration. A small
-  inline `<svg><symbol>` sprite (top of `<body>`) + `svgIco(name)` helper (next to `el()`) covers
-  the handful of plain-glyph icons (check/menu/close/chevrons/warning) that read as dated next to
-  the app's colorful emoji — everything else stays emoji, by design; don't convert more of them
-  without a reason. `modal()` centrally handles focus-on-open, Escape-to-close, and focus-restore
-  for every dialog in the app (`_modalCleanup`) — don't add per-modal keyboard/focus handling.
+  `--radius-sm/lg`, `--ease`/`--dur-*`) added alongside the original palette vars, plus the
+  `--fs-*` type scale (`--fs-xs` through `--fs-display`), which as of the 2026-09-02 UI/UX polish
+  pass is actually applied wherever a hand-rolled `font-size` exactly matches a token value —
+  reuse these for any new spacing/shadow/timing/type value rather than hand-rolling a new
+  pixel/duration. Colors that used to be embedded hex literals (the `.alert`/`.offline` banner
+  brown, the leave-composition-chart yellow, the leave-type-fallback gray) are now `:root` vars
+  too (`--alert-bg/-border/-text`, `--leave-yellow`, `--cell-empty`). The inline `<svg><symbol>`
+  sprite (top of `<body>`) + `svgIco(name)` helper (next to `el()`) originally covered only a
+  handful of plain-glyph icons (check/menu/close/chevrons/warning); the same pass extended it to
+  **all 7 sidebar `NAV` icons** (bar-chart/check/users/calendar/credit-card/trending-up/sliders),
+  removing what had been a special-cased emoji-vs-SVG split where only Attendance got an SVG icon
+  — a deliberate exception to "everything else stays emoji," made because that split was visibly
+  inconsistent; emoji elsewhere in the app (stat cards, alert badges, quick-action pills, etc.)
+  are still emoji by design, don't convert those without a similar concrete reason. `modal()`
+  centrally handles focus-on-open, Escape-to-close, and focus-restore for every dialog in the app
+  (`_modalCleanup`) — don't add per-modal keyboard/focus handling.
 - **PostgreSQL (`urvar_hr` database, schema in [db/schema.sql](db/schema.sql))** — the source of
   truth: `employees, attendance, leaves, payments, holidays, settings` tables. Employee ids stay
   `EMP00N` (generated from `employee_id_seq`, not a real `uuid`); everything else uses native
