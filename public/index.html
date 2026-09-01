@@ -229,6 +229,15 @@ tr:last-child td{border-bottom:none}
 .x:hover{background:var(--surface2)}
 
 .empty-state{text-align:center;color:var(--text2);padding:30px 10px}
+.skeleton-wrap{display:flex;flex-direction:column;gap:var(--sp-4)}
+.skeleton-wrap.compact{padding:var(--sp-5) 0}
+.skeleton{background:linear-gradient(90deg,var(--surface2) 25%,var(--border) 37%,var(--surface2) 63%);
+  background-size:400% 100%;animation:shimmer 1.4s ease infinite;border-radius:var(--radius-sm)}
+.skeleton-line{height:14px;width:40%}
+.skeleton-card{height:64px;border-radius:var(--radius)}
+@keyframes shimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+.error-state{text-align:center;color:var(--text2);padding:36px 16px}
+.error-state .msg{color:var(--text);margin:8px 0 16px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .pill-list{display:flex;flex-wrap:wrap;gap:8px}
 .pill{display:inline-flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);
@@ -471,6 +480,27 @@ function confirmDialog(message, {danger=true, okText='Delete'}={}){
     cancel.addEventListener('click',()=>{closeModal();resolve(false);});
   });
 }
+// Generic placeholder shown while a page/section loads — one shared shape (a page-head bar
+// plus a few card rectangles) reused everywhere rather than a bespoke skeleton per page.
+// {compact:true} drops the head bar for sub-section reloads inside an already-rendered page.
+function skeletonBlock(container, {compact=false}={}){
+  const wrap=el('div',{class:'skeleton-wrap'+(compact?' compact':'')});
+  if(!compact) wrap.append(el('div',{class:'skeleton skeleton-line',style:'width:180px;height:22px'}));
+  for(let i=0;i<3;i++) wrap.append(el('div',{class:'skeleton skeleton-card'}));
+  container.innerHTML=''; container.append(wrap);
+}
+// Consistent error display with a working retry action, replacing the old bare "⚠ {message}" swap.
+function errorState(container, message, retryFn){
+  const retry=el('button',{class:'btn secondary'},'Retry');
+  retry.addEventListener('click', retryFn);
+  const offlineHint = !navigator.onLine ? el('div',{class:'tiny muted',style:'margin-top:8px'},'You appear to be offline.') : null;
+  container.innerHTML='';
+  container.append(el('div',{class:'error-state'},
+    el('span',{class:'ico'},svgIco('warning')),
+    el('div',{class:'msg'}, message),
+    retry,
+    ...(offlineHint?[offlineHint]:[])));
+}
 
 //──────────────────────────────────────────────────────────────────────────
 // Fuzzy name matching (Bengali name tolerance)
@@ -672,7 +702,7 @@ async function navigate(page){
   TODAY=new Date(); TODAY_ISO=iso(TODAY);
   if(state.attDate===prevTodayIso && TODAY_ISO!==prevTodayIso) state.attDate=TODAY_ISO;
   state.page=page; renderNav();
-  const main=$('#main'); main.innerHTML='<div class="empty-state">Loading…</div>';
+  const main=$('#main'); skeletonBlock(main);
   try{
     if(page==='overview') await renderOverview(main);
     else if(page==='attendance') await renderAttendance(main);
@@ -682,7 +712,7 @@ async function navigate(page){
     else if(page==='reports') await renderReports(main);
     else if(page==='settings') await renderSettings(main);
     window.scrollTo(0,0);
-  }catch(e){ main.innerHTML=`<div class="empty-state">⚠ ${esc(e.message)}</div>`; }
+  }catch(e){ errorState(main, e.message, ()=>navigate(page)); }
 }
 
 function quickActions(){
@@ -1064,7 +1094,7 @@ function leaveTypeSheet(emp, prior){
 }
 async function renderAttendanceMonth(main){
   const month=state.attDate.slice(0,7);
-  const loading=el('div',{class:'tiny muted',style:'padding:40px 0;text-align:center'},'Loading…');
+  const loading=el('div',{class:'skeleton-wrap compact'}, el('div',{class:'skeleton skeleton-card'}), el('div',{class:'skeleton skeleton-card'}));
   main.append(loading);
   const rep=await get('/reports/monthly?month='+month);
   loading.remove();
@@ -1529,12 +1559,12 @@ async function renderReports(main){
     el('div',{class:'section-title'},'Annual leave summary'), lv);
 
   async function drawMonth(){
-    att.innerHTML='Loading…'; sal.innerHTML='Loading…';
+    skeletonBlock(att,{compact:true}); skeletonBlock(sal,{compact:true});
     const [rep, srep] = await Promise.all([get('/reports/monthly?month='+mInput.value), get('/reports/salary?month='+mInput.value)]);
     att.innerHTML=''; att.append(reportGrid(rep));
     sal.innerHTML=''; sal.append(salaryReportTable(srep));
   }
-  async function drawYear(){ lv.innerHTML='Loading…'; const r=await get('/reports/leaves?year='+yInput.value); lv.innerHTML=''; lv.append(leaveBarChart(r)); }
+  async function drawYear(){ skeletonBlock(lv,{compact:true}); const r=await get('/reports/leaves?year='+yInput.value); lv.innerHTML=''; lv.append(leaveBarChart(r)); }
   mInput.addEventListener('change',()=>{state.salaryMonth=mInput.value;drawMonth();});
   yInput.addEventListener('change',drawYear);
   await drawMonth(); await drawYear();
